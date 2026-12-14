@@ -1,0 +1,391 @@
+import React, { useState } from 'react';
+import { Check, Copy, Heart, Link2, Play, RefreshCw, Sparkles, Users } from 'lucide-react';
+import type {
+  BoothSession,
+  EmoteStyle,
+  FrameCount,
+  Participant,
+  ParticipantRole,
+  ReactionKind,
+  TurnOrderPreset,
+} from '../shared/types';
+import {
+  buildLeadSequence,
+  canStartSession,
+} from '../utils/sessionLogic';
+import { AvatarBadge } from './AvatarBadge';
+import { ReactionBar } from './ReactionBar';
+
+interface WaitingRoomProps {
+  session: BoothSession;
+  yourRole: ParticipantRole;
+  emoteStyle?: EmoteStyle;
+  onUpdateConfig: (
+    frameCount: FrameCount,
+    preset: TurnOrderPreset,
+    leadSequence?: ParticipantRole[]
+  ) => void;
+  onStartPhotobooth: () => void;
+  onSendReaction: (kind: ReactionKind) => void;
+  onShowToast?: (message: string) => void;
+}
+
+const ORDER_PRESETS: { id: TurnOrderPreset; label: string; summary: string }[] = [
+  { id: 'a-first', label: 'Left First', summary: 'A (Left) → B (Right)' },
+  { id: 'b-first', label: 'Right First', summary: 'B (Right) → A (Left)' },
+  { id: 'alternating-lead', label: 'Alternate Lead', summary: 'Swap each frame' },
+];
+
+export const WaitingRoom: React.FC<WaitingRoomProps> = ({
+  session,
+  yourRole,
+  emoteStyle = 'kawaii',
+  onUpdateConfig,
+  onStartPhotobooth,
+  onSendReaction,
+  onShowToast,
+}) => {
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const bothConnected = canStartSession(session);
+  const inviteUrl = (() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('session', session.code);
+    return url.toString();
+  })();
+
+  const copyText = async (text: string, type: 'code' | 'link') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (type === 'code') {
+        setCopiedCode(true);
+        onShowToast?.(`Copied booth code ${session.code} ♡`);
+        window.setTimeout(() => setCopiedCode(false), 1800);
+      } else {
+        setCopiedLink(true);
+        onShowToast?.('Invitation link copied! Send it to your partner ♡');
+        window.setTimeout(() => setCopiedLink(false), 1800);
+      }
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleToggleFrameLead = (frameIdx: number) => {
+    const nextSequence = [...session.leadSequence];
+    nextSequence[frameIdx] = nextSequence[frameIdx] === 'A' ? 'B' : 'A';
+    onUpdateConfig(session.frameCount, 'custom', nextSequence);
+  };
+
+  const renderParticipantCard = (role: ParticipantRole, participant: Participant | null) => {
+    const isYou = role === yourRole;
+    const isConnected = Boolean(participant?.connected);
+    const sideLabel = role === 'A' ? 'Left Side' : 'Right Side';
+    const cardBorder =
+      role === 'A'
+        ? 'border-[#F4CED9] bg-white/95'
+        : 'border-[#DFD5FA] bg-white/95';
+
+    return (
+      <div
+        className={`rounded-3xl border p-6 transition-all ${
+          participant
+            ? `${cardBorder} shadow-[0_12px_32px_-24px_rgba(63,46,54,0.16)]`
+            : 'bg-white/60 border-dashed border-[#E2CFD6]'
+        }`}
+      >
+        <div className="flex items-center gap-4 min-w-0">
+          {participant ? (
+            <AvatarBadge
+              avatar={participant.avatar}
+              avatarIcon={participant.avatarIcon}
+              emoteStyle={participant.emoteStyle ?? emoteStyle}
+              name={participant.name}
+              size="lg"
+            />
+          ) : (
+            <div className="w-20 h-20 rounded-full bg-[#FFF2F5] border border-dashed border-[#F494AE] flex items-center justify-center shrink-0 animate-float-gentle">
+              <Users className="w-7 h-7 text-[#A3697B]" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-[#8A717B]">
+              Partner {role} · {sideLabel}
+              {isYou ? ' · You' : ''}
+            </p>
+            <h2 className="font-display text-2xl font-semibold text-[#3F2E36] truncate mt-0.5">
+              {participant ? participant.name : 'Waiting for your other half ♡'}
+            </h2>
+            <div className="flex items-center gap-2 mt-2 text-xs sm:text-sm">
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isConnected
+                    ? 'bg-[#489B6E]'
+                    : participant
+                      ? 'bg-[#E39D4D]'
+                      : 'bg-[#F494AE]'
+                }`}
+              />
+              <span
+                className={
+                  isConnected
+                    ? 'text-[#2C6847] font-semibold'
+                    : 'text-[#705963] font-medium'
+                }
+              >
+                {isConnected
+                  ? 'Connected & ready'
+                  : participant
+                    ? 'Reconnecting...'
+                    : 'Waiting to join...'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const partnerAName = session.participants.A?.name ?? 'Partner A';
+  const partnerBName = session.participants.B?.name ?? 'Partner B';
+  const firstLeadRole = session.leadSequence[0] ?? 'A';
+  const firstLeadName = firstLeadRole === 'A' ? partnerAName : partnerBName;
+  const firstLeadSide = firstLeadRole === 'A' ? 'left' : 'right';
+
+  return (
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 animate-page-in">
+      {/* Header + Minimalist Booth Ticket */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-[#9A6879]">
+            Waiting Space · Live Couple Sync
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3F2E36]">
+            {bothConnected
+              ? "Yay! You're both here!"
+              : 'Waiting for your other half ♡'}
+          </h1>
+          <p className="text-sm sm:text-base text-[#6E5661]">
+            {bothConnected
+              ? 'Ready for a little photo date? Each frame pairs left & right side-by-side.'
+              : 'Share your booth code or invite link below so your partner can hop in.'}
+          </p>
+        </div>
+
+        {/* Sleek Booth Code & Share Ticket */}
+        <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-4 shrink-0 shadow-[0_10px_28px_-22px_rgba(63,46,54,0.16)]">
+          <div>
+            <p className="text-[11px] font-medium tracking-wide text-[#8A717B]">Booth code</p>
+            <p
+              data-testid="session-code-display"
+              className="font-mono text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums"
+            >
+              {session.code}
+            </p>
+          </div>
+          <div className="h-9 w-px bg-[#EDE0E4] hidden sm:block" />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => copyText(session.code, 'code')}
+              className="btn-cute px-3.5 py-2 rounded-full bg-[#FCF8F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              {copiedCode ? <Check className="w-3.5 h-3.5 text-[#2C6847]" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => copyText(inviteUrl, 'link')}
+              className="btn-cute px-4 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5 text-[#2C6847]" /> : <Link2 className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? 'Link Copied!' : 'Share Link'}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Two Partner Cards with Delicate Heart Connector */}
+      <section aria-label="Connected participants" className="relative">
+        <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+          <div className="md:col-span-5">{renderParticipantCard('A', session.participants.A)}</div>
+
+          {/* Decorative Heart Connector */}
+          <div className="md:col-span-1 flex flex-row md:flex-col items-center justify-center gap-2 py-1">
+            <div className="hidden md:block w-px h-4 border-l border-dashed border-[#E6CFD7]" />
+            <div
+              className={`w-11 h-11 rounded-full flex items-center justify-center border transition-all ${
+                bothConnected
+                  ? 'bg-[#FF8FAB] border-[#FF8FAB] shadow-[0_8px_18px_-8px_rgba(255,143,171,0.75)] animate-heart-soft'
+                  : 'bg-white border-[#EDE0E4]'
+              }`}
+              aria-hidden="true"
+            >
+              <Heart
+                className={`w-4 h-4 ${
+                  bothConnected
+                    ? 'text-[#3F2E36] fill-[#3F2E36]'
+                    : 'text-[#E97897] fill-[#FFD9E3]'
+                }`}
+              />
+            </div>
+            <div className="hidden md:block w-px h-4 border-l border-dashed border-[#DDD3F6]" />
+            {!bothConnected && (
+              <span className="text-[11px] font-medium text-[#8A717B] md:text-center">
+                linking...
+              </span>
+            )}
+          </div>
+
+          <div className="md:col-span-5">{renderParticipantCard('B', session.participants.B)}</div>
+        </div>
+
+        {/* Live Reaction Dock */}
+        <div className="mt-5 flex flex-col items-center gap-3">
+          {bothConnected && (
+            <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#8A5A6C]">
+              <Sparkles className="w-3.5 h-3.5 text-[#E97897]" />
+              <span>Both cameras linked — ready to pose side by side!</span>
+            </div>
+          )}
+          <ReactionBar
+            onSendReaction={onSendReaction}
+            emoteStyle={session.participants[yourRole]?.emoteStyle ?? emoteStyle}
+          />
+        </div>
+      </section>
+
+      {/* Split-Frame Booth Setup & Start CTA */}
+      <section className="bg-white/95 border border-[#EDE0E4] rounded-3xl p-6 sm:p-7 space-y-6 shadow-[0_14px_34px_-24px_rgba(63,46,54,0.14)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-[#3F2E36]">
+              Split-Frame Order &amp; Strip Size
+            </h2>
+            <p className="text-sm text-[#6E5661] mt-0.5">
+              Every frame pairs {partnerAName} (left) &amp; {partnerBName} (right). Tap any frame to swap who goes first.
+            </p>
+          </div>
+
+          {/* Frame Count Selector */}
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F7EFF1] rounded-full self-start">
+            {([4, 6] as FrameCount[]).map((count) => (
+              <button
+                key={count}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig(
+                    count,
+                    session.turnOrderPreset === 'custom' ? 'a-first' : session.turnOrderPreset
+                  )
+                }
+                className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                  session.frameCount === count
+                    ? 'bg-white text-[#3F2E36] shadow-xs'
+                    : 'text-[#846A74] hover:text-[#3F2E36]'
+                }`}
+              >
+                {count} Frames
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Order Presets */}
+        <div className="flex flex-wrap items-center gap-2">
+          {ORDER_PRESETS.map((preset) => {
+            const active = session.turnOrderPreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig(
+                    session.frameCount,
+                    preset.id,
+                    buildLeadSequence(session.frameCount, preset.id)
+                  )
+                }
+                className={`btn-cute px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
+                    : 'bg-[#FCF8F4] text-[#5E4752] border-[#EDE0E4] hover:border-[#F494AE]'
+                }`}
+              >
+                {preset.label} · {preset.summary}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Interactive Split-Frame Preview Slots */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {session.leadSequence.map((leadRole, idx) => {
+            const firstLabel = leadRole === 'A' ? partnerAName : partnerBName;
+
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleToggleFrameLead(idx)}
+                aria-label={`Frame ${idx + 1}: ${firstLabel} captures first. Click to swap starter.`}
+                className="btn-cute p-3.5 rounded-2xl border border-[#EDE0E4] bg-[#FCF8F4] hover:border-[#F494AE] text-left cursor-pointer space-y-2.5"
+              >
+                <div className="flex items-center justify-between text-[11px] font-medium text-[#8A717B]">
+                  <span>Frame {idx + 1} · 50/50</span>
+                  <RefreshCw className="w-3 h-3" />
+                </div>
+
+                {/* Mini 50:50 split preview */}
+                <div className="grid grid-cols-2 rounded-xl overflow-hidden border border-[#EAE0E4] text-[11px] font-semibold">
+                  <div
+                    className={`py-2 px-2 truncate text-center border-r border-[#EAE0E4] ${
+                      leadRole === 'A'
+                        ? 'bg-[#FFD9E3]/75 text-[#3F2E36]'
+                        : 'bg-white text-[#8A717B]'
+                    }`}
+                  >
+                    {partnerAName}
+                  </div>
+                  <div
+                    className={`py-2 px-2 truncate text-center ${
+                      leadRole === 'B'
+                        ? 'bg-[#E3D6FF]/75 text-[#3F2E36]'
+                        : 'bg-white text-[#8A717B]'
+                    }`}
+                  >
+                    {partnerBName}
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-[#705963] truncate">
+                  Starts: <span className="font-semibold text-[#3F2E36]">{firstLabel}</span>
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pt-5 border-t border-[#EDE0E4] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-[#6E5661]">
+            {bothConnected
+              ? `${firstLeadName} poses on the ${firstLeadSide} side of Frame 1 first!`
+              : 'Waiting for your partner to connect so we can open the camera booth ♡'}
+          </p>
+          <button
+            type="button"
+            disabled={!bothConnected}
+            onClick={onStartPhotobooth}
+            className="btn-cute px-7 py-3.5 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] disabled:bg-[#E7D9DE] disabled:text-[#8E7480] text-[#3F2E36] font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(255,143,171,0.8)] disabled:shadow-none"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>Start Photobooth ♡</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+};

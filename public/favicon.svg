@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Cute shutter button -->
+  <rect x="12" y="6" width="12" height="7" rx="3.5" fill="#FF8FAB" stroke="#3F2E36" stroke-width="3.2" />
+  <!-- Pastel pink instant camera body -->
+  <rect x="5" y="11" width="54" height="45" rx="14" fill="#FFD1DE" stroke="#3F2E36" stroke-width="3.5" />
+  <!-- Subtle cream bottom band -->
+  <path d="M8 43 H56 V44 C56 50.6 50.6 54.2 44 54.2 H20 C13.4 54.2 8 50.6 8 44 Z" fill="#FCF8F4" />
+  <!-- Cute viewfinder / flash -->
+  <rect x="42.5" y="16.5" width="10" height="7" rx="3" fill="#FFFDF9" stroke="#3F2E36" stroke-width="2.6" />
+  <!-- Little sparkle dot -->
+  <circle cx="15.5" cy="20" r="2.6" fill="#FFE082" stroke="#3F2E36" stroke-width="2" />
+  <!-- Main camera lens -->
+  <circle cx="32" cy="35" r="14.5" fill="#FFFDF9" stroke="#3F2E36" stroke-width="3.5" />
+  <circle cx="32" cy="35" r="10.2" fill="#FFF0F4" />
+  <!-- Cherry-pink heart inside the lens -->
+  <path
+    d="M32 42.2 C32 42.2 24.4 37.3 24.4 32.1 C24.4 29.6 26.3 27.8 28.7 27.8 C30.2 27.8 31.4 28.6 32 29.8 C32.6 28.6 33.8 27.8 35.3 27.8 C37.7 27.8 39.6 29.6 39.6 32.1 C39.6 37.3 32 42.2 32 42.2 Z"
+    fill="#FF789B"
+    stroke="#3F2E36"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <!-- Glossy lens reflection -->
+  <circle cx="27.2" cy="30.6" r="2" fill="#FFFDF9" />
+</svg>
