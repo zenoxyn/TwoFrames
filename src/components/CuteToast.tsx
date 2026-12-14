@@ -6,18 +6,18 @@ interface CuteToastProps {
 }
 
 export const CuteToast: React.FC<CuteToastProps> = ({ message }) => {
-  if (!message) return null;
-
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 pointer-events-none animate-toast-in"
+      className="fixed top-20 right-4 sm:top-auto sm:bottom-5 sm:right-5 z-50 pointer-events-none"
     >
-      <div className="bg-white/95 backdrop-blur-sm border border-[#F4CED9] text-[#3F2E36] px-4 py-2.5 rounded-full shadow-[0_12px_28px_-14px_rgba(63,46,54,0.22)] flex items-center gap-2 text-xs sm:text-sm font-semibold">
-        <Heart className="w-4 h-4 text-[#E97897] fill-[#FFC2D1] shrink-0" />
-        <span>{message}</span>
-      </div>
+      {message && (
+        <div className="animate-toast-in bg-white/95 backdrop-blur-sm border border-[#F4CED9] text-[#3F2E36] px-4 py-2.5 rounded-full shadow-[0_12px_28px_-14px_rgba(63,46,54,0.22)] flex items-center gap-2 text-xs sm:text-sm font-semibold">
+          <Heart className="w-4 h-4 text-[#E97897] fill-[#FFC2D1] shrink-0" aria-hidden="true" />
+          <span>{message}</span>
+        </div>
+      )}
     </div>
   );
 };

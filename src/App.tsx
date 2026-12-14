@@ -1,21 +1,80 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { CuteToast } from './components/CuteToast';
 import { EntryScreen } from './components/EntryScreen';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
-import { PhotoboothStudio } from './components/PhotoboothStudio';
 import { ReactionOverlay } from './components/ReactionOverlay';
-import { StripCustomizer } from './components/StripCustomizer';
 import { WaitingRoom } from './components/WaitingRoom';
 import { usePhotoboothSocket } from './hooks/usePhotoboothSocket';
 import type { ReactionBurst } from './shared/types';
 import { normalizeSessionCode } from './utils/sessionLogic';
 import {
+  installAudioUnlockListeners,
   isSoundMuted,
   playReactionPop,
   playUnmuteConfirm,
   setSoundMuted,
   unlockBoothAudio,
 } from './utils/soundEffects';
+
+const PhotoboothStudio = lazy(() =>
+  import('./components/PhotoboothStudio').then((module) => ({
+    default: module.PhotoboothStudio,
+  }))
+);
+
+const StripCustomizer = lazy(() =>
+  import('./components/StripCustomizer').then((module) => ({
+    default: module.StripCustomizer,
+  }))
+);
+
+function PhaseLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="max-w-3xl mx-auto px-5 sm:px-8 py-16 flex flex-col items-center gap-3 text-center"
+    >
+      <div
+        aria-hidden="true"
+        className="w-8 h-8 rounded-full border-2 border-[#F494AE] border-t-transparent animate-spin"
+      />
+      <p className="text-sm font-medium text-[#7D636F]">Opening the photobooth…</p>
+    </div>
+  );
+}
+
+/** Clipboard fallback: textarea select + execCommand, then prompt. */
+function fallbackCopyText(text: string): boolean {
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+    document.body.removeChild(textarea);
+    if (copied) return true;
+  } catch {
+    // fall through to prompt
+  }
+  try {
+    const prompted = window.prompt('Copy this invite link:', text);
+    return prompted !== null;
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
   const handleReactionBurst = useCallback((reaction: ReactionBurst) => {
@@ -50,7 +109,9 @@ export default function App() {
   const [soundMutedState, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
 
   const toastTimerRef = useRef<number | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
   const prevConnectedBothRef = useRef(false);
+  const prevPhaseKeyRef = useRef<string | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -64,24 +125,30 @@ export default function App() {
   }, []);
 
   const handleToggleSound = useCallback(() => {
-    setSoundMutedState((prev) => {
-      const next = !prev;
-      setSoundMuted(next);
-      if (!next) {
-        unlockBoothAudio();
-        playUnmuteConfirm();
-        showToast('Photobooth sounds on ♡');
-      } else {
-        showToast('Photobooth sounds muted');
-      }
-      return next;
-    });
-  }, [showToast]);
+    const next = !soundMutedState;
+    setSoundMutedState(next);
+    setSoundMuted(next);
+    if (!next) {
+      unlockBoothAudio();
+      playUnmuteConfirm();
+      showToast('Photobooth sounds on ♡');
+    } else {
+      showToast('Photobooth sounds muted');
+    }
+  }, [showToast, soundMutedState]);
+
+  // Prime the AudioContext on the first user gesture (one-time listeners).
+  useEffect(() => {
+    installAudioUnlockListeners();
+  }, []);
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
+      }
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
       }
     };
   }, []);
@@ -108,6 +175,35 @@ export default function App() {
     }
   }, [session]);
 
+  const phaseKey = session ? `${session.phase}-${session.code}` : 'entry';
+
+  // Move focus to the new phase's heading when the phase changes so screen
+  // reader / keyboard users land at the top of the new screen. Lazy phases
+  // render a fallback first, so retry briefly until a heading appears.
+  useEffect(() => {
+    if (prevPhaseKeyRef.current === phaseKey) return;
+    prevPhaseKeyRef.current = phaseKey;
+
+    const tryFocusHeading = (): boolean => {
+      const root = document.querySelector('[data-phase]');
+      const heading = root?.querySelector<HTMLElement>('h1, h2');
+      if (!heading) return false;
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+      return true;
+    };
+
+    if (tryFocusHeading()) return;
+    let attempts = 0;
+    const retryTimer = window.setInterval(() => {
+      attempts += 1;
+      if (tryFocusHeading() || attempts >= 10) {
+        window.clearInterval(retryTimer);
+      }
+    }, 100);
+    return () => window.clearInterval(retryTimer);
+  }, [phaseKey]);
+
   // Trigger a sweet toast notification when both partners become connected
   useEffect(() => {
     const bothNow = Boolean(
@@ -123,20 +219,48 @@ export default function App() {
     if (!session) return;
     const url = new URL(window.location.href);
     url.searchParams.set('session', session.code);
+    const text = url.toString();
+
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(url.toString());
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = fallbackCopyText(text);
+    }
+
+    if (copied) {
       setCopiedInvite(true);
       showToast('Invite link copied! Send it to your partner ♡');
-      window.setTimeout(() => setCopiedInvite(false), 1800);
-    } catch {
-      // Fallback ignored if clipboard blocked
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopiedInvite(false);
+        copiedTimerRef.current = null;
+      }, 1800);
+    } else {
+      setCopiedInvite(false);
+      showToast(`Copy failed — your invite code is ${session.code}. Please copy the link manually.`);
     }
   };
 
   const handleJumpToSection = (mode: 'create' | 'join') => {
     setEntryMode(mode);
     const el = document.getElementById('session-setup');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+    const focusTarget =
+      document.querySelector<HTMLElement>('#session-setup input') ??
+      (el instanceof HTMLElement ? el : null);
+    if (focusTarget) {
+      if (!focusTarget.hasAttribute('tabindex') && focusTarget.id === 'session-setup') {
+        focusTarget.setAttribute('tabindex', '-1');
+      }
+      focusTarget.focus({ preventScroll: true });
+    }
   };
 
   return (
@@ -173,43 +297,57 @@ export default function App() {
       )}
 
       {!session || !yourRole ? (
-        <EntryScreen
-          initialMode={entryMode}
-          initialCode={inviteCode}
-          socketReady={socketReady}
-          serverError={error}
-          onClearError={clearError}
-          onCreateSession={createSession}
-          onJoinSession={joinSession}
-        />
+        <ErrorBoundary resetKey={phaseKey}>
+          <EntryScreen
+            initialMode={entryMode}
+            initialCode={inviteCode}
+            socketReady={socketReady}
+            serverError={error}
+            onClearError={clearError}
+            onCreateSession={createSession}
+            onJoinSession={joinSession}
+          />
+        </ErrorBoundary>
       ) : session.phase === 'waiting' ? (
-        <WaitingRoom
-          session={session}
-          yourRole={yourRole}
-          onUpdateConfig={updateConfig}
-          onStartPhotobooth={startPhotobooth}
-          onSendReaction={sendReaction}
-          onShowToast={showToast}
-        />
+        <ErrorBoundary resetKey={phaseKey}>
+          <WaitingRoom
+            session={session}
+            yourRole={yourRole}
+            onUpdateConfig={updateConfig}
+            onStartPhotobooth={startPhotobooth}
+            onSendReaction={sendReaction}
+            onShowToast={showToast}
+            socketReady={socketReady}
+          />
+        </ErrorBoundary>
       ) : session.phase === 'capturing' ? (
-        <PhotoboothStudio
-          session={session}
-          yourRole={yourRole}
-          onSetActivity={setActivity}
-          onSendReaction={sendReaction}
-          onSubmitHalfShot={submitHalfShot}
-          onAdvanceFrame={advanceFrame}
-          onRequestRetake={requestRetake}
-          onReturnToStudio={returnToStudio}
-        />
+        <ErrorBoundary resetKey={phaseKey}>
+          <Suspense fallback={<PhaseLoadingFallback />}>
+            <PhotoboothStudio
+              session={session}
+              yourRole={yourRole}
+              onSetActivity={setActivity}
+              onSendReaction={sendReaction}
+              onSubmitHalfShot={submitHalfShot}
+              onAdvanceFrame={advanceFrame}
+              onRequestRetake={requestRetake}
+              onReturnToStudio={returnToStudio}
+              socketReady={socketReady}
+            />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
-        <StripCustomizer
-          session={session}
-          yourRole={yourRole}
-          onUpdateSettings={updateStripSettings}
-          onRequestRetake={requestRetake}
-          onShowToast={showToast}
-        />
+        <ErrorBoundary resetKey={phaseKey}>
+          <Suspense fallback={<PhaseLoadingFallback />}>
+            <StripCustomizer
+              session={session}
+              yourRole={yourRole}
+              onUpdateSettings={updateStripSettings}
+              onRequestRetake={requestRetake}
+              onShowToast={showToast}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       <ReactionOverlay reactions={reactions} />

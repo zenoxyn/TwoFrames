@@ -160,6 +160,7 @@ function renderKawaiiSvg(id: CuteEmoteId) {
       );
 
     case 'heart':
+    default:
       return (
         <svg viewBox="0 0 32 32" className="w-full h-full" aria-hidden="true">
           {/* Small top-right floating heart */}
@@ -462,6 +463,7 @@ function renderPixelSvg(id: CuteEmoteId) {
       );
 
     case 'heart':
+    default:
       return (
         <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className="w-full h-full" aria-hidden="true">
           <rect x="3" y="2" width="3" height="1" fill={COCOA} />

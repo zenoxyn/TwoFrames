@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Download,
@@ -23,14 +23,17 @@ import type {
 } from '../shared/types';
 import {
   buildStickerTemplate,
+  clearLoadedImageCache,
   composeStripWithStickers,
+  computeStripLayoutGeometry,
   detectStickerTemplate,
   exportCanvasAsBlob,
   exportCanvasAsDataUrl,
   FILTER_PRESETS,
   FRAME_PATTERNS,
+  isStripLayoutValidForFrameCount,
   renderBasePhotoStripToCanvas,
-  renderPhotoStripToCanvas,
+  requiredFrameCountForLayout,
   STICKER_CATALOG,
   STICKER_TEMPLATES,
   type StickerTemplateId,
@@ -69,6 +72,44 @@ const HEADER_PRESETS: string[] = [
   'Our Cute Four-Cut',
 ];
 
+export const MAX_STICKERS = 30;
+const EXPORT_SCALE = 2;
+
+function frameFingerprint(
+  frame: BoothSession['frames'][number] | null | undefined
+): string {
+  if (!frame) return 'none';
+  const side = (shot: { imageUrl: string; capturedAt: number } | null | undefined) =>
+    shot ? `${shot.imageUrl.length}:${shot.capturedAt}` : 'empty';
+  return `${frame.frameIndex}:${frame.completed ? 1 : 0}:${side(frame.left)}:${side(frame.right)}`;
+}
+
+/** Key of everything that affects the BASE render (settings minus stickers + frames/names/date). */
+function baseSettingsKey(
+  settings: StripSettings,
+  frames: BoothSession['frames'],
+  names: { A: string; B: string },
+  sessionDate: number
+): string {
+  return JSON.stringify({
+    layout: settings.layout,
+    filter: settings.filter,
+    theme: settings.theme,
+    pattern: settings.pattern ?? 'solid',
+    headerTitle: settings.headerTitle ?? '',
+    caption: settings.caption ?? '',
+    showDateStamp: settings.showDateStamp,
+    showFrameLabels: settings.showFrameLabels,
+    frames: frames.map(frameFingerprint),
+    names,
+    sessionDate,
+  });
+}
+
+function geometryKey(geometry: StripGeometry): string {
+  return `${geometry.width}x${geometry.height}x${geometry.frames.length}`;
+}
+
 export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   session,
   yourRole,
@@ -91,22 +132,125 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
     rect: DOMRect;
   } | null>(null);
 
+  // Latest-value refs for async completions / timers (avoid stale closures).
+  const settingsRef = useRef(session.stripSettings);
+  const onUpdateSettingsRef = useRef(onUpdateSettings);
+  const onShowToastRef = useRef(onShowToast);
+  const renderGenerationRef = useRef(0);
+  const lastRenderPromiseRef = useRef<Promise<StripGeometry | null> | null>(null);
+  const renderedSettingsKeyRef = useRef<string | null>(null);
+  const renderErrorRef = useRef<string | null>(null);
+  const previewScaleRef = useRef<number>(
+    typeof window !== 'undefined'
+      ? Math.min(1.5, Math.max(1, window.devicePixelRatio || 1))
+      : 1
+  );
+  const prevSessionCodeRef = useRef(session.code);
+
   const [activeTab, setActiveTab] = useState<'layout' | 'look' | 'stickers'>('layout');
   const [draggingStickerId, setDraggingStickerId] = useState<string | null>(null);
   const [dragPreviewScale, setDragPreviewScale] = useState<number>(1);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
   const [exportingFormat, setExportingFormat] = useState<'png' | 'jpeg' | null>(null);
   const [printAnimKey, setPrintAnimKey] = useState<number>(0);
+  const [renderPending, setRenderPending] = useState(false);
+  const [renderError, setRenderErrorState] = useState<string | null>(null);
+  const [previewGeometry, setPreviewGeometry] = useState<StripGeometry | null>(null);
+
+  // --- Local text drafts (commit onBlur + ~400ms debounce) ---
+  const [headerDraft, setHeaderDraft] = useState(session.stripSettings.headerTitle ?? '');
+  const [captionDraft, setCaptionDraft] = useState(session.stripSettings.caption ?? '');
+  const headerDraftRef = useRef(headerDraft);
+  const captionDraftRef = useRef(captionDraft);
+  const headerFocusedRef = useRef(false);
+  const captionFocusedRef = useRef(false);
+  const headerDirtyRef = useRef(false);
+  const captionDirtyRef = useRef(false);
+  const headerTimerRef = useRef<number | null>(null);
+  const captionTimerRef = useRef<number | null>(null);
+
+  // --- Local sticker tweak previews (slider/keyboard; commit debounced ~300ms) ---
+  const [scalePreview, setScalePreview] = useState<Record<string, number>>({});
+  const [positionPreview, setPositionPreview] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+  const scalePreviewRef = useRef(scalePreview);
+  const positionPreviewRef = useRef(positionPreview);
+  const stickerTimerRef = useRef<number | null>(null);
 
   const settings = session.stripSettings;
+  settingsRef.current = settings;
+  onUpdateSettingsRef.current = onUpdateSettings;
+  onShowToastRef.current = onShowToast;
   const nameA = session.participants.A?.name ?? 'Partner A';
   const nameB = session.participants.B?.name ?? 'Partner B';
   const palette = THEME_PALETTES[settings.theme];
   const activeTemplate = detectStickerTemplate(settings.stickers);
 
+  const availablePhotoCount = useMemo(() => {
+    const withPhotos = session.frames.filter((f) => f && (f.left || f.right)).length;
+    return withPhotos > 0 ? withPhotos : session.frameCount;
+  }, [session.frames, session.frameCount]);
+
+  const displayStickers = useMemo<StickerPlacement[]>(
+    () =>
+      settings.stickers.map((s) => {
+        const pos = positionPreview[s.id];
+        const scale = scalePreview[s.id];
+        if (!pos && scale === undefined) return s;
+        return {
+          ...s,
+          ...(pos ? { x: pos.x, y: pos.y } : {}),
+          ...(scale !== undefined ? { scale } : {}),
+        };
+      }),
+    [settings.stickers, positionPreview, scalePreview]
+  );
+  const displayStickersRef = useRef(displayStickers);
+  displayStickersRef.current = displayStickers;
+
+  const setRenderError = (message: string | null) => {
+    renderErrorRef.current = message;
+    setRenderErrorState(message);
+  };
+
   useEffect(() => {
     playPrintRevealChime();
   }, []);
+
+  // Clear the renderer image cache when the session changes / on unmount.
+  useEffect(() => {
+    if (prevSessionCodeRef.current !== session.code) {
+      prevSessionCodeRef.current = session.code;
+      clearLoadedImageCache();
+      renderedSettingsKeyRef.current = null;
+    }
+  }, [session.code]);
+
+  useEffect(() => {
+    return () => {
+      clearLoadedImageCache();
+      if (headerTimerRef.current !== null) window.clearTimeout(headerTimerRef.current);
+      if (captionTimerRef.current !== null) window.clearTimeout(captionTimerRef.current);
+      if (stickerTimerRef.current !== null) window.clearTimeout(stickerTimerRef.current);
+    };
+  }, []);
+
+  // Sync text drafts from external settings only when not focused/dirty (never overwrite typing).
+  useEffect(() => {
+    if (!headerFocusedRef.current && !headerDirtyRef.current) {
+      const next = settings.headerTitle ?? '';
+      headerDraftRef.current = next;
+      setHeaderDraft(next);
+    }
+  }, [settings.headerTitle]);
+
+  useEffect(() => {
+    if (!captionFocusedRef.current && !captionDirtyRef.current) {
+      captionDraftRef.current = settings.caption ?? '';
+      setCaptionDraft(settings.caption ?? '');
+    }
+  }, [settings.caption]);
 
   // Base strip render (photos, filters, borders, caption, date). Excludes stickers for zero-lag drag.
   useEffect(() => {
@@ -116,36 +260,69 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       baseCanvasRef.current = document.createElement('canvas');
     }
     const baseCanvas = baseCanvasRef.current;
-    let cancelled = false;
+    const generation = ++renderGenerationRef.current;
+    const snapshotSettings = settingsRef.current;
+    const snapshotKey = baseSettingsKey(snapshotSettings, session.frames, {
+      A: nameA,
+      B: nameB,
+    }, session.createdAt);
+    let rafId = 0;
+    setRenderPending(true);
+    if (renderErrorRef.current) setRenderError(null);
 
-    const rafId = window.requestAnimationFrame(() => {
-      if (cancelled) return;
-      renderBasePhotoStripToCanvas(baseCanvas, {
+    const promise: Promise<StripGeometry | null> = (async () => {
+      await new Promise<void>((resolve) => {
+        rafId = window.requestAnimationFrame(() => resolve());
+      });
+      if (generation !== renderGenerationRef.current) return null;
+      return renderBasePhotoStripToCanvas(baseCanvas, {
         frames: session.frames,
-        settings,
+        settings: snapshotSettings,
         participantNames: { A: nameA, B: nameB },
         sessionDate: session.createdAt,
+        scale: previewScaleRef.current,
+      });
+    })();
+    lastRenderPromiseRef.current = promise;
+
+    promise
+      .then((geometry) => {
+        if (generation !== renderGenerationRef.current) return;
+        setRenderPending(false);
+        if (!geometry) return;
+        geometryRef.current = geometry;
+        setPreviewGeometry(geometry);
+        renderedSettingsKeyRef.current = `${snapshotKey}|${geometryKey(geometry)}`;
+        // Compose with LATEST stickers/theme from refs: sticker-only changes since
+        // this render started must not be overwritten by stale closure stickers.
+        const latestSettings = settingsRef.current;
+        const composed = composeStripWithStickers(
+          canvas,
+          baseCanvas,
+          geometry,
+          displayStickersRef.current,
+          THEME_PALETTES[latestSettings.theme].accent,
+          draggingStickerId
+        );
+        if (!composed) {
+          const message = 'Could not render your photo strip. Please try again.';
+          setRenderError(message);
+          onShowToastRef.current?.(message);
+        }
       })
-        .then((geometry) => {
-          if (cancelled) return;
-          geometryRef.current = geometry;
-          composeStripWithStickers(
-            canvas,
-            baseCanvas,
-            geometry,
-            settings.stickers,
-            THEME_PALETTES[settings.theme].accent,
-            draggingStickerId
-          );
-        })
-        .catch(() => {
-          if (cancelled) return;
-        });
-    });
+      .catch(() => {
+        if (generation !== renderGenerationRef.current) return;
+        setRenderPending(false);
+        const message = 'Could not render your photo strip. Please try again.';
+        setRenderError(message);
+        onShowToastRef.current?.(message);
+      });
 
     return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (generation === renderGenerationRef.current) {
+        renderGenerationRef.current += 1;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -163,7 +340,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
     session.createdAt,
   ]);
 
-  // Synchronous <1ms sticker composite layer
+  // Synchronous <1ms sticker composite layer (uses local preview tweaks for instant visuals)
   useEffect(() => {
     const canvas = canvasRef.current;
     const baseCanvas = baseCanvasRef.current;
@@ -174,11 +351,11 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       canvas,
       baseCanvas,
       geometry,
-      settings.stickers,
+      displayStickers,
       palette.accent,
       draggingStickerId
     );
-  }, [settings.stickers, palette.accent, draggingStickerId, printAnimKey]);
+  }, [displayStickers, palette.accent, draggingStickerId, printAnimKey]);
 
   useEffect(() => {
     return () => {
@@ -189,10 +366,109 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   }, []);
 
   const updatePartial = (patch: Partial<StripSettings>) => {
-    onUpdateSettings({
-      ...settings,
-      ...patch,
+    // Compose onto the ref latest value so back-to-back synchronous patches
+    // (e.g. draft flush + sticker flush on download) don't overwrite each other.
+    const next: StripSettings = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
+    onUpdateSettingsRef.current(next);
+  };
+
+  // --- Text draft commits ---
+  const commitHeaderDraft = (value: string = headerDraftRef.current) => {
+    if (headerTimerRef.current !== null) {
+      window.clearTimeout(headerTimerRef.current);
+      headerTimerRef.current = null;
+    }
+    headerDirtyRef.current = false;
+    if (value !== (settingsRef.current.headerTitle ?? '')) {
+      updatePartial({ headerTitle: value });
+    }
+  };
+
+  const commitCaptionDraft = (value: string = captionDraftRef.current) => {
+    if (captionTimerRef.current !== null) {
+      window.clearTimeout(captionTimerRef.current);
+      captionTimerRef.current = null;
+    }
+    captionDirtyRef.current = false;
+    if (value !== (settingsRef.current.caption ?? '')) {
+      updatePartial({ caption: value });
+    }
+  };
+
+  const scheduleHeaderCommit = () => {
+    if (headerTimerRef.current !== null) window.clearTimeout(headerTimerRef.current);
+    headerTimerRef.current = window.setTimeout(() => commitHeaderDraft(), 400);
+  };
+
+  const scheduleCaptionCommit = () => {
+    if (captionTimerRef.current !== null) window.clearTimeout(captionTimerRef.current);
+    captionTimerRef.current = window.setTimeout(() => commitCaptionDraft(), 400);
+  };
+
+  const applyHeaderValue = (value: string) => {
+    headerDraftRef.current = value;
+    setHeaderDraft(value);
+    headerDirtyRef.current = true;
+    commitHeaderDraft(value);
+  };
+
+  const applyCaptionValue = (value: string) => {
+    captionDraftRef.current = value;
+    setCaptionDraft(value);
+    captionDirtyRef.current = true;
+    commitCaptionDraft(value);
+  };
+
+  // --- Sticker tweak previews (scale slider / keyboard nudge), debounced commit ---
+  const flushStickerPreview = (): StickerPlacement[] => {
+    if (stickerTimerRef.current !== null) {
+      window.clearTimeout(stickerTimerRef.current);
+      stickerTimerRef.current = null;
+    }
+    const scales = scalePreviewRef.current;
+    const positions = positionPreviewRef.current;
+    const current = settingsRef.current.stickers;
+    const merged = current.map((s) => {
+      const pos = positions[s.id];
+      const scale = scales[s.id];
+      if (!pos && scale === undefined) return s;
+      return {
+        ...s,
+        ...(pos ? { x: pos.x, y: pos.y } : {}),
+        ...(scale !== undefined ? { scale } : {}),
+      };
     });
+    const hasPending = Object.keys(scales).length > 0 || Object.keys(positions).length > 0;
+    if (hasPending) {
+      scalePreviewRef.current = {};
+      positionPreviewRef.current = {};
+      setScalePreview({});
+      setPositionPreview({});
+      updatePartial({ stickers: merged });
+    }
+    return merged;
+  };
+
+  const scheduleStickerPreviewCommit = () => {
+    if (stickerTimerRef.current !== null) window.clearTimeout(stickerTimerRef.current);
+    stickerTimerRef.current = window.setTimeout(() => flushStickerPreview(), 300);
+  };
+
+  const previewStickerScale = (id: string, scale: number) => {
+    scalePreviewRef.current = { ...scalePreviewRef.current, [id]: scale };
+    setScalePreview(scalePreviewRef.current);
+    scheduleStickerPreviewCommit();
+  };
+
+  const previewStickerPosition = (id: string, x: number, y: number) => {
+    const clamped = {
+      x: Math.min(0.95, Math.max(0.05, x)),
+      y: Math.min(0.95, Math.max(0.05, y)),
+    };
+    positionPreviewRef.current = { ...positionPreviewRef.current, [id]: clamped };
+    setPositionPreview(positionPreviewRef.current);
+    scheduleStickerPreviewCommit();
   };
 
   const handleSelectLayout = (layout: StripLayout) => {
@@ -213,6 +489,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   };
 
   const handleAddSticker = (kind: StickerKind) => {
+    if (settingsRef.current.stickers.length >= MAX_STICKERS) return;
     const marginSpots: [number, number][] = [
       [0.84, 0.14],
       [0.14, 0.34],
@@ -288,7 +565,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       Math.abs(drag.currentNy - drag.startNy) > 0.001;
     if (moved) {
       updatePartial({
-        stickers: settings.stickers.map((s) =>
+        stickers: settingsRef.current.stickers.map((s) =>
           s.id === drag.id
             ? {
                 ...s,
@@ -302,29 +579,126 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
     }
   };
 
+  const handleStickerKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    sticker: StickerPlacement
+  ) => {
+    const step = e.shiftKey ? 0.05 : 0.01;
+    let dx = 0;
+    let dy = 0;
+    switch (e.key) {
+      case 'ArrowLeft':
+        dx = -step;
+        break;
+      case 'ArrowRight':
+        dx = step;
+        break;
+      case 'ArrowUp':
+        dy = -step;
+        break;
+      case 'ArrowDown':
+        dy = step;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    const current = positionPreviewRef.current[sticker.id] ?? {
+      x: sticker.x,
+      y: sticker.y,
+    };
+    previewStickerPosition(
+      sticker.id,
+      Number((current.x + dx).toFixed(4)),
+      Number((current.y + dy).toFixed(4))
+    );
+  };
+
   const handleDownload = async (format: 'png' | 'jpeg') => {
-    const canvas = canvasRef.current;
-    if (!canvas || exportingFormat) return;
+    if (exportingFormat || renderPending || renderErrorRef.current) return;
     setExportingFormat(format);
     try {
-      if (baseCanvasRef.current && geometryRef.current && baseCanvasRef.current.width > 0) {
-        composeStripWithStickers(
-          canvas,
-          baseCanvasRef.current,
-          geometryRef.current,
-          settings.stickers,
-          palette.accent,
-          null
-        );
-      } else {
-        await renderPhotoStripToCanvas(canvas, {
-          frames: session.frames,
-          settings,
-          participantNames: { A: nameA, B: nameB },
-          sessionDate: session.createdAt,
-        });
+      // Flush pending local drafts/previews into the effective export settings.
+      commitHeaderDraft();
+      commitCaptionDraft();
+      const effectiveStickers = flushStickerPreview();
+      const effectiveSettings: StripSettings = {
+        ...settingsRef.current,
+        headerTitle: headerDraftRef.current,
+        caption: captionDraftRef.current,
+        stickers: effectiveStickers,
+      };
+      const names = { A: nameA, B: nameB };
+      const currentKey = baseSettingsKey(
+        effectiveSettings,
+        session.frames,
+        names,
+        session.createdAt
+      );
+      const expectedGeometry = computeStripLayoutGeometry(
+        effectiveSettings.layout,
+        Math.max(1, session.frames.length)
+      );
+      const expectedKey = `${currentKey}|${geometryKey(expectedGeometry)}`;
+      const accent = THEME_PALETTES[effectiveSettings.theme].accent;
+
+      // Wait for any in-flight preview render before deciding whether base is stale.
+      if (lastRenderPromiseRef.current) {
+        try {
+          await lastRenderPromiseRef.current;
+        } catch {
+          // Fall through: a fresh export-scale render below either succeeds or surfaces its own error.
+        }
       }
 
+      let exportCanvas: HTMLCanvasElement;
+      const baseCanvas = baseCanvasRef.current;
+      const geometry = geometryRef.current;
+      const baseIsExportQuality =
+        !!baseCanvas &&
+        !!geometry &&
+        baseCanvas.width === Math.round(geometry.width * EXPORT_SCALE) &&
+        baseCanvas.height === Math.round(geometry.height * EXPORT_SCALE);
+      if (
+        baseCanvas &&
+        geometry &&
+        baseCanvas.width > 0 &&
+        renderedSettingsKeyRef.current === expectedKey &&
+        baseIsExportQuality
+      ) {
+        exportCanvas = document.createElement('canvas');
+        const composed = composeStripWithStickers(
+          exportCanvas,
+          baseCanvas,
+          geometry,
+          effectiveSettings.stickers,
+          accent,
+          null
+        );
+        if (!composed) throw new Error('Canvas 2D context unavailable');
+      } else {
+        // Stale (or preview-scale) base: re-render at export scale 2 before composing.
+        const exportBase = document.createElement('canvas');
+        const exportGeometry = await renderBasePhotoStripToCanvas(exportBase, {
+          frames: session.frames,
+          settings: effectiveSettings,
+          participantNames: names,
+          sessionDate: session.createdAt,
+          scale: EXPORT_SCALE,
+        });
+        exportCanvas = document.createElement('canvas');
+        const composed = composeStripWithStickers(
+          exportCanvas,
+          exportBase,
+          exportGeometry,
+          effectiveSettings.stickers,
+          accent,
+          null
+        );
+        if (!composed) throw new Error('Canvas 2D context unavailable');
+      }
+
+      const canvas = exportCanvas;
       const blob = await exportCanvasAsBlob(canvas, format);
       const objectUrl = blob ? URL.createObjectURL(blob) : null;
       const href = objectUrl ?? exportCanvasAsDataUrl(canvas, format);
@@ -343,14 +717,23 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
 
       const notice = `Saved as ${format.toUpperCase()}`;
       setDownloadNotice(notice);
-      onShowToast?.(`Saved your keepsake strip (${format.toUpperCase()}) ♡`);
+      onShowToastRef.current?.(`Saved your keepsake strip (${format.toUpperCase()}) ♡`);
       window.setTimeout(() => setDownloadNotice(null), 2200);
     } catch {
-      onShowToast?.('Could not save photo strip. Please try again.');
+      onShowToastRef.current?.('Could not save photo strip. Please try again.');
     } finally {
       setExportingFormat(null);
     }
   };
+
+  const canvasGeometry =
+    previewGeometry ??
+    computeStripLayoutGeometry(settings.layout, Math.max(1, session.frames.length));
+  const layoutLabel =
+    LAYOUT_OPTIONS.find((o) => o.id === settings.layout)?.label ?? settings.layout;
+  const headerForA11y = headerDraft.trim() || `${nameA} ♡ ${nameB}`;
+  const canvasAriaLabel = `Photo strip preview: ${layoutLabel} layout, ${FILTER_PRESETS[settings.filter].label} filter, ${palette.label} theme, header "${headerForA11y}", caption "${captionDraft}", featuring ${nameA} and ${nameB}.`;
+  const atStickerCap = settings.stickers.length >= MAX_STICKERS;
 
   return (
     <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 animate-page-in">
@@ -371,24 +754,47 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
           )}
           <button
             type="button"
-            disabled={exportingFormat !== null}
+            disabled={exportingFormat !== null || renderPending || !!renderError}
+            title={
+              renderError
+                ? 'Preview failed to render — try another option'
+                : renderPending
+                  ? 'Rendering preview…'
+                  : 'Download PNG'
+            }
             onClick={() => handleDownload('png')}
-            className="btn-cute px-5 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] disabled:opacity-65 disabled:cursor-wait text-[#FCF8F4] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(63,46,54,0.45)]"
+            className="btn-cute min-h-11 px-5 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] disabled:opacity-65 disabled:cursor-wait text-[#FCF8F4] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(63,46,54,0.45)]"
           >
             <Download className="w-4 h-4" />
             <span>{exportingFormat === 'png' ? 'Saving PNG...' : 'Download PNG'}</span>
           </button>
           <button
             type="button"
-            disabled={exportingFormat !== null}
+            disabled={exportingFormat !== null || renderPending || !!renderError}
+            title={
+              renderError
+                ? 'Preview failed to render — try another option'
+                : renderPending
+                  ? 'Rendering preview…'
+                  : 'Download JPEG'
+            }
             onClick={() => handleDownload('jpeg')}
-            className="btn-cute px-5 py-2.5 rounded-full bg-white hover:bg-[#FDF7F9] disabled:opacity-65 disabled:cursor-wait border border-[#E6D5DC] text-[#3F2E36] text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="btn-cute min-h-11 px-5 py-2.5 rounded-full bg-white hover:bg-[#FDF7F9] disabled:opacity-65 disabled:cursor-wait border border-[#E6D5DC] text-[#3F2E36] text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-4 h-4" />
             <span>{exportingFormat === 'jpeg' ? 'Saving JPEG...' : 'Download JPEG'}</span>
           </button>
         </div>
       </div>
+
+      {renderError && (
+        <div
+          role="alert"
+          className="mb-5 rounded-2xl border border-[#E6B8C6] bg-[#FDF2F5] px-4 py-3 text-sm font-medium text-[#7A3049]"
+        >
+          {renderError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Live Collectible Strip Preview with Minimalist Booth Print Slot Reveal */}
@@ -405,7 +811,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 setPrintAnimKey((k) => k + 1);
                 playPrintRevealChime();
               }}
-              className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-11 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap inline-flex items-center"
             >
               Replay Print
             </button>
@@ -418,16 +824,22 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
               onPointerMove={handlePointerMoveOnCanvas}
               onPointerUp={commitStickerDrag}
               onPointerCancel={commitStickerDrag}
-              className="animate-strip-print relative inline-flex max-w-full justify-center select-none touch-none"
+              style={{ aspectRatio: `${canvasGeometry.width} / ${canvasGeometry.height}` }}
+              className="animate-strip-print relative inline-flex max-w-full justify-center select-none touch-pan-y"
             >
               <canvas
                 ref={canvasRef}
                 data-testid="photostrip-canvas"
-                className="max-h-[76vh] w-auto max-w-full rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
+                role="img"
+                aria-label={canvasAriaLabel}
+                width={Math.round(canvasGeometry.width * previewScaleRef.current)}
+                height={Math.round(canvasGeometry.height * previewScaleRef.current)}
+                className="max-h-[50vh] sm:max-h-[76vh] w-auto max-w-full rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
               />
               {/* Lightweight GPU-composited drag handles */}
-              {settings.stickers.map((sticker) => {
+              {displayStickers.map((sticker) => {
                 const isDragging = draggingStickerId === sticker.id;
+                const pos = positionPreview[sticker.id] ?? { x: sticker.x, y: sticker.y };
                 return (
                   <button
                     key={sticker.id}
@@ -436,7 +848,8 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     }}
                     type="button"
                     data-testid={`sticker-handle-${sticker.kind}`}
-                    aria-label={`Drag ${sticker.kind} sticker`}
+                    aria-label={`Drag ${sticker.kind} sticker. Use arrow keys to move this sticker, hold Shift for larger steps.`}
+                    onKeyDown={(e) => handleStickerKeyDown(e, sticker)}
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       const canvas = canvasRef.current ?? previewContainerRef.current;
@@ -458,12 +871,12 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       setDraggingStickerId(sticker.id);
                     }}
                     style={{
-                      left: `${sticker.x * 100}%`,
-                      top: `${sticker.y * 100}%`,
+                      left: `${pos.x * 100}%`,
+                      top: `${pos.y * 100}%`,
                       transform: 'translate(-50%, -50%)',
                       willChange: isDragging ? 'transform' : 'auto',
                     }}
-                    className={`absolute w-11 h-11 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[#3F2E36] ${
+                    className={`absolute touch-none min-h-11 min-w-11 w-11 h-11 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[#3F2E36] ${
                       isDragging ? 'z-20 scale-105' : ''
                     }`}
                   >
@@ -493,16 +906,15 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
           <div className="bg-white/95 border border-[#EDE0E4] rounded-[28px] p-6 space-y-6 shadow-[0_16px_38px_-26px_rgba(63,46,54,0.16)]">
             {/* Section Tabs */}
             <div
-              role="tablist"
+              role="group"
               aria-label="Strip customization panels"
               className="grid grid-cols-3 gap-1 p-1 bg-[#F7EFF1] rounded-full"
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'layout'}
+                aria-pressed={activeTab === 'layout'}
                 onClick={() => setActiveTab('layout')}
-                className={`py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold rounded-full inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+                className={`min-h-11 py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold rounded-full inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                   activeTab === 'layout'
                     ? 'bg-white text-[#3F2E36] shadow-sm'
                     : 'text-[#7D636F] hover:text-[#3F2E36]'
@@ -513,10 +925,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'look'}
+                aria-pressed={activeTab === 'look'}
                 onClick={() => setActiveTab('look')}
-                className={`py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold rounded-full inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+                className={`min-h-11 py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold rounded-full inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                   activeTab === 'look'
                     ? 'bg-white text-[#3F2E36] shadow-sm'
                     : 'text-[#7D636F] hover:text-[#3F2E36]'
@@ -527,10 +938,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'stickers'}
+                aria-pressed={activeTab === 'stickers'}
                 onClick={() => setActiveTab('stickers')}
-                className={`py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold rounded-full inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+                className={`min-h-11 py-2 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold rounded-full inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                   activeTab === 'stickers'
                     ? 'bg-white text-[#3F2E36] shadow-sm'
                     : 'text-[#7D636F] hover:text-[#3F2E36]'
@@ -551,13 +961,26 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {LAYOUT_OPTIONS.map((opt) => {
                       const active = settings.layout === opt.id;
+                      const required = requiredFrameCountForLayout(opt.id);
+                      const valid = isStripLayoutValidForFrameCount(
+                        opt.id,
+                        availablePhotoCount
+                      );
+                      // Keep the currently-chosen layout selectable even if invalid
+                      // (renderer clamps slots); disable other invalid choices.
+                      const disabled = !valid && !active;
+                      const reason = valid
+                        ? opt.detail
+                        : `Needs ${required} photos · you have ${availablePhotoCount}`;
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           aria-pressed={active}
+                          disabled={disabled}
+                          title={disabled ? reason : undefined}
                           onClick={() => handleSelectLayout(opt.id)}
-                          className={`btn-cute p-4 rounded-2xl border text-left cursor-pointer ${
+                          className={`btn-cute min-h-11 p-4 rounded-2xl border text-left ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${
                             active
                               ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                               : 'bg-[#FCF8F4] text-[#3F2E36] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -569,12 +992,19 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                               active ? 'text-[#DFC5D1]' : 'text-[#7D636F]'
                             }`}
                           >
-                            {opt.detail}
+                            {reason}
                           </p>
                         </button>
                       );
                     })}
                   </div>
+                  {!isStripLayoutValidForFrameCount(settings.layout, availablePhotoCount) && (
+                    <p className="text-xs text-[#9B5E73] mt-2.5">
+                      Current layout needs {requiredFrameCountForLayout(settings.layout)}{' '}
+                      photos — showing a strip with your {availablePhotoCount} photos until you
+                      pick another layout.
+                    </p>
+                  )}
                 </div>
 
                 {/* Metadata toggles */}
@@ -585,7 +1015,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     onClick={() =>
                       updatePartial({ showFrameLabels: !settings.showFrameLabels })
                     }
-                    className={`btn-cute px-4 py-3 rounded-2xl border text-left text-sm flex items-center justify-between cursor-pointer ${
+                    className={`btn-cute min-h-11 px-4 py-3 rounded-2xl border text-left text-sm flex items-center justify-between cursor-pointer ${
                       settings.showFrameLabels
                         ? 'bg-[#FDF7F9] border-[#F494AE] text-[#3F2E36]'
                         : 'bg-[#FCF8F4] border-[#EDE0E4] text-[#7D636F]'
@@ -606,7 +1036,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     onClick={() =>
                       updatePartial({ showDateStamp: !settings.showDateStamp })
                     }
-                    className={`btn-cute px-4 py-3 rounded-2xl border text-left text-sm flex items-center justify-between cursor-pointer ${
+                    className={`btn-cute min-h-11 px-4 py-3 rounded-2xl border text-left text-sm flex items-center justify-between cursor-pointer ${
                       settings.showDateStamp
                         ? 'bg-[#F8F5FE] border-[#CFC0FA] text-[#3F2E36]'
                         : 'bg-[#FCF8F4] border-[#EDE0E4] text-[#7D636F]'
@@ -641,7 +1071,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => updatePartial({ filter: filterId })}
-                          className={`btn-cute px-4 py-2 rounded-full text-xs sm:text-sm font-medium border cursor-pointer whitespace-nowrap ${
+                          className={`btn-cute min-h-11 px-4 py-2 rounded-full text-xs sm:text-sm font-medium border cursor-pointer whitespace-nowrap inline-flex items-center ${
                             active
                               ? 'bg-[#FF8FAB] text-[#3F2E36] border-[#FF8FAB] font-semibold'
                               : 'bg-[#FCF8F4] text-[#6B515E] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -667,7 +1097,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                           key={themeId}
                           type="button"
                           onClick={() => updatePartial({ theme: themeId })}
-                          className={`btn-cute min-w-0 p-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer ${
+                          className={`btn-cute min-h-11 min-w-0 p-2.5 rounded-2xl border flex items-center gap-2.5 text-left cursor-pointer ${
                             active
                               ? 'border-[#3F2E36] bg-[#FDF7F9]'
                               : 'border-[#EDE0E4] bg-[#FCF8F4] hover:border-[#F494AE]'
@@ -703,7 +1133,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => updatePartial({ pattern: pat.id as FramePattern })}
-                          className={`btn-cute p-3 rounded-2xl border text-left cursor-pointer ${
+                          className={`btn-cute min-h-11 p-3 rounded-2xl border text-left cursor-pointer ${
                             active
                               ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                               : 'bg-[#FCF8F4] text-[#3F2E36] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -736,11 +1166,11 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     >
                       Custom Couple Header (Synced)
                     </label>
-                    {settings.headerTitle && (
+                    {(headerDraft || settings.headerTitle) && (
                       <button
                         type="button"
-                        onClick={() => updatePartial({ headerTitle: '' })}
-                        className="text-xs font-semibold text-[#9B5E73] hover:underline cursor-pointer shrink-0"
+                        onClick={() => applyHeaderValue('')}
+                        className="min-h-11 inline-flex items-center px-2 text-xs font-semibold text-[#9B5E73] hover:underline cursor-pointer shrink-0"
                       >
                         Reset to names
                       </button>
@@ -749,19 +1179,31 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   <input
                     id="strip-header-title"
                     type="text"
-                    value={settings.headerTitle ?? ''}
+                    value={headerDraft}
                     maxLength={32}
-                    onChange={(e) => updatePartial({ headerTitle: e.target.value })}
+                    onFocus={() => {
+                      headerFocusedRef.current = true;
+                    }}
+                    onBlur={() => {
+                      headerFocusedRef.current = false;
+                      commitHeaderDraft();
+                    }}
+                    onChange={(e) => {
+                      headerDraftRef.current = e.target.value;
+                      setHeaderDraft(e.target.value);
+                      headerDirtyRef.current = true;
+                      scheduleHeaderCommit();
+                    }}
                     placeholder={`${nameA} ♡ ${nameB}`}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
+                    className="min-h-11 w-full px-4 py-2.5 rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
                   />
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {HEADER_PRESETS.map((sample) => (
                       <button
                         key={sample}
                         type="button"
-                        onClick={() => updatePartial({ headerTitle: sample })}
-                        className="px-3 py-1.5 rounded-full bg-[#F6F1FE] hover:bg-[#EAE0FD] text-[11px] font-medium text-[#3F2E36] transition-colors cursor-pointer"
+                        onClick={() => applyHeaderValue(sample)}
+                        className="min-h-11 px-3 py-1.5 rounded-full bg-[#F6F1FE] hover:bg-[#EAE0FD] text-[11px] font-medium text-[#3F2E36] transition-colors cursor-pointer inline-flex items-center"
                       >
                         {sample}
                       </button>
@@ -779,11 +1221,23 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   <input
                     id="strip-caption"
                     type="text"
-                    value={settings.caption}
+                    value={captionDraft}
                     maxLength={48}
-                    onChange={(e) => updatePartial({ caption: e.target.value })}
+                    onFocus={() => {
+                      captionFocusedRef.current = true;
+                    }}
+                    onBlur={() => {
+                      captionFocusedRef.current = false;
+                      commitCaptionDraft();
+                    }}
+                    onChange={(e) => {
+                      captionDraftRef.current = e.target.value;
+                      setCaptionDraft(e.target.value);
+                      captionDirtyRef.current = true;
+                      scheduleCaptionCommit();
+                    }}
                     placeholder="Write a sweet memory..."
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
+                    className="min-h-11 w-full px-4 py-2.5 rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
                   />
                   {/* Quick Caption Suggestions */}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -791,8 +1245,8 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       <button
                         key={sample}
                         type="button"
-                        onClick={() => updatePartial({ caption: sample })}
-                        className="px-3 py-1.5 rounded-full bg-[#FDF7F9] hover:bg-[#F9E6ED] border border-[#EDE0E4] text-[11px] font-medium text-[#6B515E] transition-colors cursor-pointer"
+                        onClick={() => applyCaptionValue(sample)}
+                        className="min-h-11 px-3 py-1.5 rounded-full bg-[#FDF7F9] hover:bg-[#F9E6ED] border border-[#EDE0E4] text-[11px] font-medium text-[#6B515E] transition-colors cursor-pointer inline-flex items-center"
                       >
                         {sample}
                       </button>
@@ -815,7 +1269,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                         <button
                           type="button"
                           onClick={() => handleApplyTemplate('none')}
-                          className="text-xs font-semibold text-[#9B5E73] hover:underline cursor-pointer shrink-0"
+                          className="min-h-11 inline-flex items-center px-2 text-xs font-semibold text-[#9B5E73] hover:underline cursor-pointer shrink-0"
                         >
                           Clear all ({settings.stickers.length})
                         </button>
@@ -842,7 +1296,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                             type="button"
                             aria-pressed={selected}
                             onClick={() => handleApplyTemplate(tpl.id)}
-                            className={`btn-cute p-3 rounded-2xl border text-left cursor-pointer flex items-center gap-2.5 ${
+                            className={`btn-cute min-h-11 p-3 rounded-2xl border text-left cursor-pointer flex items-center gap-2.5 ${
                               selected
                                 ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                                 : 'bg-[#FCF8F4] text-[#3F2E36] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -883,20 +1337,34 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E7480]">
                         Add Extra Sticker
                       </h3>
+                      <span className="text-[11px] text-[#8E7480]">
+                        {settings.stickers.length}/{MAX_STICKERS}
+                      </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {STICKER_CATALOG.map((item) => (
                         <button
                           key={item.kind}
                           type="button"
+                          disabled={atStickerCap}
+                          title={
+                            atStickerCap
+                              ? `Maximum ${MAX_STICKERS} stickers reached`
+                              : `Add ${item.label.toLowerCase()} sticker`
+                          }
                           onClick={() => handleAddSticker(item.kind)}
-                          className="btn-cute px-2.5 py-2 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-medium text-[#3F2E36] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          className="btn-cute min-h-11 px-2.5 py-2 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-medium text-[#3F2E36] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <StickerGraphic kind={item.kind} sizePx={16} />
                           <span>{item.label}</span>
                         </button>
                       ))}
                     </div>
+                    {atStickerCap && (
+                      <p className="text-[11px] text-[#9B5E73] mt-2">
+                        Maximum {MAX_STICKERS} stickers reached — remove one to add another.
+                      </p>
+                    )}
                   </div>
 
                   {settings.stickers.length > 0 && (
@@ -916,22 +1384,18 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                               min={0.6}
                               max={1.7}
                               step={0.1}
-                              value={s.scale}
+                              value={scalePreview[s.id] ?? s.scale}
                               onChange={(e) => {
-                                const scale = Number(e.target.value);
-                                updatePartial({
-                                  stickers: settings.stickers.map((item) =>
-                                    item.id === s.id ? { ...item, scale } : item
-                                  ),
-                                });
+                                previewStickerScale(s.id, Number(e.target.value));
                               }}
-                              className="w-20 accent-[#FF8FAB]"
+                              onBlur={() => flushStickerPreview()}
+                              className="w-20 min-h-11 accent-[#FF8FAB]"
                             />
                             <button
                               type="button"
                               aria-label={`Remove ${s.kind} sticker`}
                               onClick={() => handleRemoveSticker(s.id)}
-                              className="p-1 text-[#9B5E73] hover:bg-white rounded-full cursor-pointer"
+                              className="min-h-11 min-w-11 p-1 text-[#9B5E73] hover:bg-white rounded-full cursor-pointer inline-flex items-center justify-center"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -964,15 +1428,18 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 if (!frame) return null;
                 const myHalf = yourRole === 'A' ? frame.left : frame.right;
                 const sideLabel = yourRole === 'A' ? 'Left' : 'Right';
+                const frameStateLabel = `Frame ${idx + 1}: ${nameA} ${frame.left ? 'photo captured' : 'photo pending'}, ${nameB} ${frame.right ? 'photo captured' : 'photo pending'}`;
                 return (
                   <div
                     key={frame.frameIndex}
+                    role="group"
+                    aria-label={frameStateLabel}
                     className="rounded-2xl border border-[#EDE0E4] bg-[#FCF8F4] p-2.5 flex flex-col justify-between gap-2"
                   >
                     <div className="relative aspect-[3/2] rounded-xl overflow-hidden bg-[#FDF2F5] grid grid-cols-2">
                       {frame.left ? (
                         <img
-                          src={frame.left.imageDataUrl}
+                          src={frame.left.imageUrl}
                           alt={`Frame ${idx + 1} left side by ${nameA}`}
                           className="w-full h-full object-cover object-[50%_35%]"
                         />
@@ -981,7 +1448,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       )}
                       {frame.right ? (
                         <img
-                          src={frame.right.imageDataUrl}
+                          src={frame.right.imageUrl}
                           alt={`Frame ${idx + 1} right side by ${nameB}`}
                           className="w-full h-full object-cover object-[50%_35%]"
                         />
@@ -1004,14 +1471,14 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                         <button
                           type="button"
                           onClick={() => onRequestRetake(idx)}
-                          aria-label={`Retake frame ${idx + 1}`}
-                          className="btn-cute w-full py-1.5 px-2 rounded-full bg-white hover:bg-[#FDF7F9] border border-[#E6D5DC] text-[11px] font-semibold text-[#3F2E36] inline-flex items-center justify-center gap-1 cursor-pointer"
+                          aria-label={`Retake ${sideLabel.toLowerCase()} half of frame ${idx + 1} for ${yourRole === 'A' ? nameA : nameB}. ${frameStateLabel}.`}
+                          className="btn-cute min-h-11 w-full py-1.5 px-2 rounded-full bg-white hover:bg-[#FDF7F9] border border-[#E6D5DC] text-[11px] font-semibold text-[#3F2E36] inline-flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Retake {sideLabel}</span>
                         </button>
                       ) : (
-                        <p className="py-1.5 text-[11px] text-[#8E7480]">
+                        <p className="min-h-11 py-1.5 text-[11px] text-[#8E7480] inline-flex items-center">
                           Pending side
                         </p>
                       )}

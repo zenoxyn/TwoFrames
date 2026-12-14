@@ -38,6 +38,7 @@ export const AvatarBadge: React.FC<AvatarBadgeProps> = ({
         color: option.accent,
         boxShadow: `inset 0 0 0 1.5px ${option.ring}, 0 6px 14px -8px rgba(63, 46, 54, 0.2)`,
       }}
+      role="presentation"
       aria-hidden="true"
     >
       {avatarIcon !== 'initial' ? (

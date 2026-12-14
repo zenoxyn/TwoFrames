@@ -362,6 +362,67 @@ export function detectStickerTemplate(stickers: StickerPlacement[]): StickerTemp
   return 'custom';
 }
 
+/** Minimum photos a layout is designed for (timeline works with any count >= 1). */
+export const LAYOUT_REQUIRED_FRAME_COUNTS: Record<StripLayout, number> = {
+  'classic-4': 4,
+  'vertical-6': 6,
+  'collage-2x2': 4,
+  timeline: 1,
+};
+
+export function requiredFrameCountForLayout(layout: StripLayout): number {
+  return LAYOUT_REQUIRED_FRAME_COUNTS[layout];
+}
+
+/** Slots actually drawn: never exceed available photos (no silent duplication). */
+export function clampedSlotCount(layout: StripLayout, availableFrameCount: number): number {
+  const safeCount = Math.max(
+    1,
+    Number.isFinite(availableFrameCount) ? Math.floor(availableFrameCount) : 1
+  );
+  const maxSlots = layout === 'vertical-6' ? 6 : layout === 'timeline' ? safeCount : 4;
+  return Math.min(maxSlots, safeCount);
+}
+
+export function isStripLayoutValidForFrameCount(
+  layout: StripLayout,
+  availableFrameCount: number
+): boolean {
+  const safeCount = Number.isFinite(availableFrameCount) ? Math.floor(availableFrameCount) : 0;
+  return safeCount >= LAYOUT_REQUIRED_FRAME_COUNTS[layout];
+}
+
+export interface FittedText {
+  text: string;
+  fontSize: number;
+}
+
+/**
+ * Pure text-fit helper: shrink stepwise to minFontSize, then ellipsis-truncate.
+ * `measure(text, fontSize)` abstracts canvas measureText for testability.
+ */
+export function fitTextToWidth(
+  text: string,
+  initialFontSize: number,
+  maxWidth: number,
+  measure: (text: string, fontSize: number) => number,
+  minFontSize = 12
+): FittedText {
+  const minSize = Math.max(1, minFontSize);
+  let fontSize = Math.max(minSize, initialFontSize);
+  if (!text) return { text, fontSize };
+  if (!Number.isFinite(maxWidth) || maxWidth <= 0) return { text: '', fontSize: minSize };
+  while (fontSize > minSize && measure(text, fontSize) > maxWidth) {
+    fontSize -= 1;
+  }
+  if (measure(text, fontSize) <= maxWidth) return { text, fontSize };
+  let truncated = text;
+  while (truncated.length > 0 && measure(`${truncated}…`, fontSize) > maxWidth) {
+    truncated = truncated.slice(0, -1);
+  }
+  return { text: truncated ? `${truncated}…` : '', fontSize };
+}
+
 export function computeStripLayoutGeometry(
   layout: StripLayout,
   availableFrameCount: number
@@ -377,12 +438,13 @@ export function computeStripLayoutGeometry(
     const frameW = width - padX * 2;
     const frameH = Math.round(frameW * 0.68);
     const frames: FrameBox[] = [];
+    const slotCount = clampedSlotCount(layout, safeCount);
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < slotCount; i++) {
       const y = headerHeight + i * (frameH + gapY);
       frames.push({
         index: i,
-        sourceSlotIndex: i % safeCount,
+        sourceSlotIndex: i,
         x: padX,
         y,
         width: frameW,
@@ -392,7 +454,8 @@ export function computeStripLayoutGeometry(
       });
     }
 
-    const totalHeight = headerHeight + 4 * frameH + 3 * gapY + footerHeight;
+    const totalHeight =
+      headerHeight + slotCount * frameH + Math.max(0, slotCount - 1) * gapY + footerHeight;
     return {
       width,
       height: totalHeight,
@@ -415,15 +478,17 @@ export function computeStripLayoutGeometry(
     const frameW = Math.round((width - padX * 2 - gapX) / 2);
     const frameH = Math.round(frameW * 0.69);
     const frames: FrameBox[] = [];
+    const slotCount = clampedSlotCount(layout, safeCount);
+    const rows = Math.ceil(slotCount / 2);
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < slotCount; i++) {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = padX + col * (frameW + gapX);
       const y = headerHeight + row * (frameH + gapY);
       frames.push({
         index: i,
-        sourceSlotIndex: i % safeCount,
+        sourceSlotIndex: i,
         x,
         y,
         width: frameW,
@@ -433,7 +498,8 @@ export function computeStripLayoutGeometry(
       });
     }
 
-    const totalHeight = headerHeight + 3 * frameH + 2 * gapY + footerHeight;
+    const totalHeight =
+      headerHeight + rows * frameH + Math.max(0, rows - 1) * gapY + footerHeight;
     return {
       width,
       height: totalHeight,
@@ -455,15 +521,17 @@ export function computeStripLayoutGeometry(
     const frameW = Math.round((width - padX * 2 - gap) / 2);
     const frameH = Math.round(frameW * 0.7);
     const frames: FrameBox[] = [];
+    const slotCount = clampedSlotCount(layout, safeCount);
+    const rows = Math.ceil(slotCount / 2);
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < slotCount; i++) {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = padX + col * (frameW + gap);
       const y = headerHeight + row * (frameH + gap);
       frames.push({
         index: i,
-        sourceSlotIndex: i % safeCount,
+        sourceSlotIndex: i,
         x,
         y,
         width: frameW,
@@ -473,7 +541,8 @@ export function computeStripLayoutGeometry(
       });
     }
 
-    const totalHeight = headerHeight + 2 * frameH + gap + footerHeight;
+    const totalHeight =
+      headerHeight + rows * frameH + Math.max(0, rows - 1) * gap + footerHeight;
     return {
       width,
       height: totalHeight,
@@ -525,10 +594,25 @@ export function computeStripLayoutGeometry(
   };
 }
 
+/** Short hash key for an image source (never keeps the full dataURL as a Map key). */
+export function hashImageSource(src: string): string {
+  let hash = 5381;
+  for (let i = 0; i < src.length; i++) {
+    hash = ((hash << 5) + hash + src.charCodeAt(i)) >>> 0;
+  }
+  return `${hash.toString(36)}-${src.length}`;
+}
+
+const LOADED_IMAGE_CACHE_CAP = 16;
 const loadedImageCache = new Map<string, Promise<HTMLImageElement>>();
 
+export function clearLoadedImageCache(): void {
+  loadedImageCache.clear();
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
-  const cached = loadedImageCache.get(src);
+  const cacheKey = hashImageSource(src);
+  const cached = loadedImageCache.get(cacheKey);
   if (cached) return cached;
 
   const promise = new Promise<HTMLImageElement>((resolve, reject) => {
@@ -536,18 +620,88 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = (err) => {
-      loadedImageCache.delete(src);
+      loadedImageCache.delete(cacheKey);
       reject(err);
     };
     img.src = src;
   });
 
-  if (loadedImageCache.size >= 32) {
+  while (loadedImageCache.size >= LOADED_IMAGE_CACHE_CAP) {
     const firstKey = loadedImageCache.keys().next().value;
-    if (firstKey) loadedImageCache.delete(firstKey);
+    if (!firstKey) break;
+    loadedImageCache.delete(firstKey);
   }
-  loadedImageCache.set(src, promise);
+  loadedImageCache.set(cacheKey, promise);
   return promise;
+}
+
+/** Fonts actually drawn by the strip renderer (header, caption, labels, sticker text). */
+const STRIP_FONT_SPECS: string[] = [
+  '600 23px Fraunces',
+  '600 29px Caveat',
+  '500 12px "Plus Jakarta Sans"',
+  '600 12px "Plus Jakarta Sans"',
+  '500 11px "JetBrains Mono"',
+  '600 12px "JetBrains Mono"',
+];
+
+export async function ensureStripFontsLoaded(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (!fonts || typeof fonts.load !== 'function') return;
+  try {
+    await Promise.all(
+      STRIP_FONT_SPECS.map((spec) =>
+        Promise.resolve(fonts.load(spec)).catch(() => [] as FontFace[])
+      )
+    );
+  } catch {
+    // Font loading is best-effort: canvas falls back to generic families.
+  }
+}
+
+export type FallbackFilterKind = 'bw' | 'sepia' | 'none';
+
+export function getFallbackFilterForCssFilter(cssFilter: string): {
+  kind: FallbackFilterKind;
+  sepiaAmount: number;
+} {
+  if (cssFilter.includes('grayscale')) return { kind: 'bw', sepiaAmount: 0 };
+  const match = cssFilter.match(/sepia\((\d+(?:\.\d+)?)%\)/);
+  if (match) {
+    const amount = Math.min(1, Math.max(0, Number.parseFloat(match[1]) / 100));
+    return { kind: 'sepia', sepiaAmount: amount };
+  }
+  return { kind: 'none', sepiaAmount: 0 };
+}
+
+/** Approximate grayscale (bw) / sepia (vintage, warm-retro) on raw pixels. */
+export function applyFallbackFilterToPixels(
+  data: Uint8ClampedArray,
+  kind: FallbackFilterKind,
+  sepiaAmount = 0.28
+): void {
+  if (kind === 'none') return;
+  const amount = Math.min(1, Math.max(0, sepiaAmount));
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (kind === 'bw') {
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const adjusted = Math.min(255, Math.max(0, ((lum - 128) * 1.08 + 128) * 1.02));
+      data[i] = adjusted;
+      data[i + 1] = adjusted;
+      data[i + 2] = adjusted;
+    } else {
+      const sr = 0.393 * r + 0.769 * g + 0.189 * b;
+      const sg = 0.349 * r + 0.686 * g + 0.168 * b;
+      const sb = 0.272 * r + 0.534 * g + 0.131 * b;
+      data[i] = (1 - amount) * r + amount * sr;
+      data[i + 1] = (1 - amount) * g + amount * sg;
+      data[i + 2] = (1 - amount) * b + amount * sb;
+    }
+  }
 }
 
 function drawRoundedRectPath(
@@ -771,8 +925,33 @@ function drawCoverHalfImage(
   ctx.beginPath();
   ctx.rect(dx, dy, dw, dh);
   ctx.clip();
-  ctx.filter = cssFilter;
-  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  const supportsFilter = 'filter' in (ctx as unknown as Record<string, unknown>);
+  if (supportsFilter) {
+    ctx.filter = cssFilter;
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  } else {
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    const fallback = getFallbackFilterForCssFilter(cssFilter);
+    if (fallback.kind !== 'none' && dw > 0 && dh > 0) {
+      try {
+        const transform =
+          typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+        const scaleX = Math.abs(transform?.a || 1);
+        const scaleY = Math.abs(transform?.d || 1);
+        const px = Math.max(0, Math.round(dx * scaleX));
+        const py = Math.max(0, Math.round(dy * scaleY));
+        const pw = Math.min(ctx.canvas.width - px, Math.round(dw * scaleX));
+        const ph = Math.min(ctx.canvas.height - py, Math.round(dh * scaleY));
+        if (pw > 0 && ph > 0) {
+          const imageData = ctx.getImageData(px, py, pw, ph);
+          applyFallbackFilterToPixels(imageData.data, fallback.kind, fallback.sepiaAmount);
+          ctx.putImageData(imageData, px, py);
+        }
+      } catch {
+        // Tainted/blocked pixels: overlay-only fallback from the caller still applies.
+      }
+    }
+  }
   ctx.restore();
 }
 
@@ -853,21 +1032,27 @@ export async function renderBasePhotoStripToCanvas(
     settings: StripSettings;
     participantNames: { A: string; B: string };
     sessionDate?: number;
+    /** Render scale (default 2 for export; preview callers pass ~1-1.5). */
+    scale?: number;
   }
 ): Promise<StripGeometry> {
-  const completedFrames = options.frames.filter((f) => f.completed && f.left && f.right);
   const frameCount = Math.max(1, options.frames.length);
   const geometry = computeStripLayoutGeometry(options.settings.layout, frameCount);
   const palette = THEME_PALETTES[options.settings.theme];
   const filterCfg = FILTER_PRESETS[options.settings.filter];
   const pattern: FramePattern = options.settings.pattern ?? 'solid';
 
-  // Render at 2x DPI for crisp high-resolution download
-  const scale = 2;
-  canvas.width = geometry.width * scale;
-  canvas.height = geometry.height * scale;
+  const requestedScale = options.scale ?? 2;
+  const scale = Number.isFinite(requestedScale)
+    ? Math.min(2, Math.max(0.5, requestedScale))
+    : 2;
+  canvas.width = Math.round(geometry.width * scale);
+  canvas.height = Math.round(geometry.height * scale);
   const ctx = canvas.getContext('2d');
-  if (!ctx) return geometry;
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable');
+  }
+  await ensureStripFontsLoaded();
 
   ctx.save();
   ctx.scale(scale, scale);
@@ -913,7 +1098,6 @@ export async function renderBasePhotoStripToCanvas(
 
   // Strip Header with custom synced title (or default couple nickname) & cute mini hearts
   ctx.fillStyle = palette.textPrimary;
-  ctx.font = `600 23px "Fraunces", Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const coupleHeader = formatStripHeaderTitle(
@@ -921,9 +1105,19 @@ export async function renderBasePhotoStripToCanvas(
     options.participantNames.A,
     options.participantNames.B
   );
-  ctx.fillText(coupleHeader, geometry.width / 2, 39);
+  const fittedHeader = fitTextToWidth(
+    coupleHeader,
+    23,
+    Math.max(40, geometry.width - 64),
+    (text, fontSize) => {
+      ctx.font = `600 ${fontSize}px "Fraunces", Georgia, serif`;
+      return ctx.measureText(text).width;
+    }
+  );
+  ctx.font = `600 ${fittedHeader.fontSize}px "Fraunces", Georgia, serif`;
+  ctx.fillText(fittedHeader.text, geometry.width / 2, 39);
 
-  const headerMetrics = ctx.measureText(coupleHeader);
+  const headerMetrics = ctx.measureText(fittedHeader.text);
   const heartOffset = Math.min(geometry.width / 2 - 34, headerMetrics.width / 2 + 18);
   drawMiniHeart(geometry.width / 2 - heartOffset, 39, 7, palette.accent);
   drawMiniHeart(geometry.width / 2 + heartOffset, 39, 7, palette.accent);
@@ -950,8 +1144,8 @@ export async function renderBasePhotoStripToCanvas(
   const imageMap = new Map<string, HTMLImageElement>();
   const urlsToLoad: string[] = [];
   for (const frame of options.frames) {
-    if (frame.left?.imageDataUrl) urlsToLoad.push(frame.left.imageDataUrl);
-    if (frame.right?.imageDataUrl) urlsToLoad.push(frame.right.imageDataUrl);
+    if (frame.left?.imageUrl) urlsToLoad.push(frame.left.imageUrl);
+    if (frame.right?.imageUrl) urlsToLoad.push(frame.right.imageUrl);
   }
   await Promise.all(
     urlsToLoad.map(async (url) => {
@@ -968,10 +1162,8 @@ export async function renderBasePhotoStripToCanvas(
 
   // Draw each composited 50:50 split frame
   for (const box of geometry.frames) {
-    const splitFrame =
-      options.frames[box.sourceSlotIndex] ??
-      completedFrames[box.sourceSlotIndex % Math.max(1, completedFrames.length)] ??
-      null;
+    // Direct slot only: never silently repeat another photo to fill a slot.
+    const splitFrame = options.frames[box.sourceSlotIndex] ?? null;
 
     if (geometry.isTimeline) {
       // Polaroid paper mat behind timeline frame
@@ -1015,8 +1207,8 @@ export async function renderBasePhotoStripToCanvas(
     const halfW = Math.round(box.width / 2);
     const rightW = box.width - halfW;
 
-    const leftImg = splitFrame?.left ? imageMap.get(splitFrame.left.imageDataUrl) : null;
-    const rightImg = splitFrame?.right ? imageMap.get(splitFrame.right.imageDataUrl) : null;
+    const leftImg = splitFrame?.left ? imageMap.get(splitFrame.left.imageUrl) : null;
+    const rightImg = splitFrame?.right ? imageMap.get(splitFrame.right.imageUrl) : null;
 
     if (leftImg && leftImg.width > 0 && leftImg.height > 0) {
       drawCoverHalfImage(ctx, leftImg, box.x, box.y, halfW, box.height, filterCfg.cssFilter);
@@ -1113,11 +1305,20 @@ export async function renderBasePhotoStripToCanvas(
   // Footer caption & date stamp
   const captionText = options.settings.caption.trim();
   if (captionText) {
+    const fittedCaption = fitTextToWidth(
+      captionText.slice(0, 48),
+      29,
+      Math.max(40, geometry.width - 56),
+      (text, fontSize) => {
+        ctx.font = `600 ${fontSize}px "Caveat", "Fraunces", cursive`;
+        return ctx.measureText(text).width;
+      }
+    );
     ctx.fillStyle = palette.textPrimary;
-    ctx.font = `600 29px "Caveat", "Fraunces", cursive`;
+    ctx.font = `600 ${fittedCaption.fontSize}px "Caveat", "Fraunces", cursive`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(captionText.slice(0, 48), geometry.width / 2, geometry.captionY);
+    ctx.fillText(fittedCaption.text, geometry.width / 2, geometry.captionY);
   }
 
   if (options.settings.showDateStamp) {
@@ -1140,8 +1341,7 @@ export function composeStripWithStickers(
   stickers: StickerPlacement[],
   accentColor: string,
   excludeStickerId?: string | null
-) {
-  const scale = 2;
+): boolean {
   if (
     targetCanvas.width !== baseCanvas.width ||
     targetCanvas.height !== baseCanvas.height
@@ -1151,7 +1351,11 @@ export function composeStripWithStickers(
   }
 
   const ctx = targetCanvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return false;
+
+  // Derive sticker scale from the base canvas so preview (1x) and export (2x) both align.
+  const scale =
+    baseCanvas.width > 0 && geometry.width > 0 ? baseCanvas.width / geometry.width : 2;
 
   ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
   if (baseCanvas.width > 0 && baseCanvas.height > 0) {
@@ -1165,6 +1369,7 @@ export function composeStripWithStickers(
     drawStickerVector(ctx, sticker, geometry.width, geometry.height, accentColor);
   }
   ctx.restore();
+  return true;
 }
 
 export async function renderPhotoStripToCanvas(
@@ -1174,14 +1379,19 @@ export async function renderPhotoStripToCanvas(
     settings: StripSettings;
     participantNames: { A: string; B: string };
     sessionDate?: number;
+    scale?: number;
   }
 ): Promise<StripGeometry> {
   const geometry = await renderBasePhotoStripToCanvas(canvas, options);
   const palette = THEME_PALETTES[options.settings.theme];
   const ctx = canvas.getContext('2d');
-  if (ctx && options.settings.stickers.length > 0) {
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable');
+  }
+  if (options.settings.stickers.length > 0) {
+    const scale = geometry.width > 0 ? canvas.width / geometry.width : 2;
     ctx.save();
-    ctx.scale(2, 2);
+    ctx.scale(scale, scale);
     for (const sticker of options.settings.stickers) {
       drawStickerVector(ctx, sticker, geometry.width, geometry.height, palette.accent);
     }

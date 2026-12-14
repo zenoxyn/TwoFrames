@@ -12,8 +12,11 @@ import type {
   StripSettings,
   TurnOrderPreset,
 } from '../shared/types';
+import { AVATAR_IDS, FRAME_COUNTS, TURN_ORDER_PRESETS } from '../shared/types';
 
+// 8-character codes from an unambiguous alphabet (no I, O, 0, or 1).
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const SESSION_CODE_LENGTH = 8;
 
 export const AVATAR_OPTIONS: {
   id: AvatarId;
@@ -57,53 +60,93 @@ export const REACTION_OPTIONS: {
   { kind: 'kiss', emoji: '😘', label: 'Kiss', bubbleBg: '#FFF0E2', bubbleBorder: '#F4B183' },
 ];
 
-export function normalizeAvatarIcon(raw?: string): AvatarIconId {
-  if (raw && AVATAR_ICONS.some((item) => item.id === raw)) {
+function isValidFrameCount(value: unknown): value is FrameCount {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    (FRAME_COUNTS as readonly number[]).includes(value)
+  );
+}
+
+function secureRandomIndex(maxExclusive: number): number {
+  const cryptoObj = (globalThis as { crypto?: Crypto }).crypto;
+  if (!cryptoObj?.getRandomValues) {
+    throw new Error('Secure random source is unavailable; cannot generate a session code.');
+  }
+  // Rejection sampling avoids modulo bias.
+  const limit = Math.floor(0xffffffff / maxExclusive) * maxExclusive;
+  const buf = new Uint32Array(1);
+  for (;;) {
+    cryptoObj.getRandomValues(buf);
+    const value = buf[0];
+    if (value < limit) {
+      return value % maxExclusive;
+    }
+  }
+}
+
+export function normalizeAvatar(raw?: unknown): AvatarId {
+  if (typeof raw === 'string' && (AVATAR_IDS as readonly string[]).includes(raw)) {
+    return raw as AvatarId;
+  }
+  return 'rose';
+}
+
+export function normalizeAvatarIcon(raw?: unknown): AvatarIconId {
+  if (typeof raw === 'string' && AVATAR_ICONS.some((item) => item.id === raw)) {
     return raw as AvatarIconId;
   }
   return 'initial';
 }
 
-export function normalizeEmoteStyle(raw?: string): EmoteStyle {
+export function normalizeEmoteStyle(raw?: unknown): EmoteStyle {
   return raw === 'pixel' ? 'pixel' : 'kawaii';
 }
 
-export function normalizeReactionKind(raw?: string): ReactionKind {
-  if (raw && REACTION_OPTIONS.some((item) => item.kind === raw)) {
+export function normalizeReactionKind(raw?: unknown): ReactionKind {
+  if (typeof raw === 'string' && REACTION_OPTIONS.some((item) => item.kind === raw)) {
     return raw as ReactionKind;
   }
   return 'heart';
 }
 
 export function formatStripHeaderTitle(
-  headerTitle: string | undefined,
-  nameA: string,
-  nameB: string
+  headerTitle: unknown,
+  nameA: unknown,
+  nameB: unknown
 ): string {
-  const cleaned = (headerTitle ?? '').trim().slice(0, 32);
+  const cleaned = (typeof headerTitle === 'string' ? headerTitle : '').trim().slice(0, 32);
   if (cleaned) return cleaned;
-  return `${nameA} ♡ ${nameB}`;
+  const a = typeof nameA === 'string' ? nameA : '';
+  const b = typeof nameB === 'string' ? nameB : '';
+  return `${a} ♡ ${b}`;
 }
 
 export function generateSessionCode(existingCodes?: Set<string>): string {
   for (let attempt = 0; attempt < 100; attempt++) {
     let code = '';
-    for (let i = 0; i < 6; i++) {
-      const idx = Math.floor(Math.random() * CODE_ALPHABET.length);
+    for (let i = 0; i < SESSION_CODE_LENGTH; i++) {
+      const idx = secureRandomIndex(CODE_ALPHABET.length);
       code += CODE_ALPHABET[idx];
     }
     if (!existingCodes || !existingCodes.has(code)) {
       return code;
     }
   }
-  return `TF${Date.now().toString(36).toUpperCase().slice(-4)}`;
+  throw new Error('Unable to generate a unique session code. Please try again.');
 }
 
-export function normalizeSessionCode(raw: string): string {
-  return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+export function normalizeSessionCode(raw: unknown): string {
+  if (typeof raw !== 'string') {
+    return '';
+  }
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, SESSION_CODE_LENGTH);
 }
 
-export function validateParticipantName(rawName: string): string | null {
+export function validateParticipantName(rawName: unknown): string | null {
+  if (typeof rawName !== 'string') {
+    return 'Please enter your name or nickname.';
+  }
   const trimmed = rawName.trim();
   if (!trimmed) {
     return 'Please enter your name or nickname.';
@@ -117,35 +160,63 @@ export function validateParticipantName(rawName: string): string | null {
   return null;
 }
 
+export function validateParticipantId(raw: unknown): string | null {
+  if (
+    typeof raw !== 'string' ||
+    raw.length === 0 ||
+    raw.length > 128 ||
+    /\s/.test(raw) ||
+    /[\u0000-\u001F\u007F-\u009F]/.test(raw)
+  ) {
+    return 'Invalid participant ID.';
+  }
+  return null;
+}
+
 export function buildLeadSequence(
   frameCount: FrameCount,
   preset: TurnOrderPreset,
   customSequence?: ParticipantRole[]
 ): ParticipantRole[] {
-  if (preset === 'custom' && customSequence && customSequence.length > 0) {
-    const result: ParticipantRole[] = [];
-    for (let i = 0; i < frameCount; i++) {
-      result.push(customSequence[i] === 'B' ? 'B' : 'A');
+  if (!isValidFrameCount(frameCount)) {
+    throw new Error(`Invalid frame count: ${String(frameCount)}. Must be 4 or 6.`);
+  }
+  if (!(TURN_ORDER_PRESETS as readonly string[]).includes(preset as string)) {
+    throw new Error(`Invalid turn order preset: ${String(preset)}.`);
+  }
+
+  if (preset === 'custom' && customSequence !== undefined && customSequence !== null) {
+    if (
+      !Array.isArray(customSequence) ||
+      customSequence.length !== frameCount ||
+      customSequence.some((value) => value !== 'A' && value !== 'B')
+    ) {
+      throw new Error(
+        `Invalid lead sequence: expected an array of 'A'/'B' values of length ${frameCount}.`
+      );
     }
-    return result;
+    return [...customSequence];
   }
 
   if (preset === 'b-first') {
-    return Array.from({ length: frameCount }, () => 'B');
+    return Array.from({ length: frameCount }, () => 'B' as ParticipantRole);
   }
 
   if (preset === 'alternating-lead') {
-    return Array.from({ length: frameCount }, (_, i) => (i % 2 === 0 ? 'A' : 'B'));
+    return Array.from({ length: frameCount }, (_, i) => (i % 2 === 0 ? 'A' : 'B') as ParticipantRole);
   }
 
   // Default: User A (LEFT) shoots first, then User B (RIGHT)
-  return Array.from({ length: frameCount }, () => 'A');
+  return Array.from({ length: frameCount }, () => 'A' as ParticipantRole);
 }
 
 export function createEmptyFrames(leadSequence: ParticipantRole[]): SplitFrame[] {
+  if (!Array.isArray(leadSequence)) {
+    throw new Error("Invalid lead sequence: expected an array of 'A'/'B' values.");
+  }
   return leadSequence.map((firstTurn, idx) => ({
     frameIndex: idx,
-    firstTurn,
+    firstTurn: firstTurn === 'B' ? 'B' : 'A',
     left: null,
     right: null,
     completed: false,
@@ -153,6 +224,9 @@ export function createEmptyFrames(leadSequence: ParticipantRole[]): SplitFrame[]
 }
 
 export function createDefaultStripSettings(frameCount: FrameCount): StripSettings {
+  if (!isValidFrameCount(frameCount)) {
+    throw new Error(`Invalid frame count: ${String(frameCount)}. Must be 4 or 6.`);
+  }
   const defaultLayout: StripLayout = frameCount === 6 ? 'vertical-6' : 'classic-4';
   return {
     layout: defaultLayout,
@@ -168,12 +242,7 @@ export function createDefaultStripSettings(frameCount: FrameCount): StripSetting
 }
 
 export function canStartSession(session: BoothSession): boolean {
-  return Boolean(
-    session.participants.A &&
-      session.participants.B &&
-      session.participants.A.connected &&
-      session.participants.B.connected
-  );
+  return Boolean(session?.participants?.A?.connected && session?.participants?.B?.connected);
 }
 
 export interface ActiveCaptureState {
@@ -185,16 +254,21 @@ export interface ActiveCaptureState {
 }
 
 export function getActiveCaptureState(session: BoothSession): ActiveCaptureState | null {
-  if (session.phase !== 'capturing') {
+  if (!session || session.phase !== 'capturing') {
     return null;
   }
 
-  if (
-    session.retakeTarget &&
-    session.retakeTarget.frameIndex >= 0 &&
-    session.retakeTarget.frameIndex < session.frameCount
-  ) {
+  if (session.retakeTarget) {
     const { frameIndex, role } = session.retakeTarget;
+    const frames = Array.isArray(session.frames) ? session.frames : [];
+    const frame = Number.isInteger(frameIndex) ? frames[frameIndex] : undefined;
+    const validRole = role === 'A' || role === 'B';
+    const halfExists =
+      frame && validRole ? (role === 'A' ? Boolean(frame.left) : Boolean(frame.right)) : false;
+    if (!frame || !validRole || !halfExists) {
+      // Invalid/out-of-bounds retake target: expose no active capture instead of throwing.
+      return null;
+    }
     return {
       frameIndex,
       role,
@@ -204,7 +278,10 @@ export function getActiveCaptureState(session: BoothSession): ActiveCaptureState
     };
   }
 
-  const frame = session.frames[session.activeFrameIndex];
+  const frames = Array.isArray(session.frames) ? session.frames : [];
+  const frame = Number.isInteger(session.activeFrameIndex)
+    ? frames[session.activeFrameIndex]
+    : undefined;
   if (!frame) return null;
 
   if (frame.completed) {
@@ -247,10 +324,12 @@ export function getActiveCaptureState(session: BoothSession): ActiveCaptureState
 }
 
 export function getCompletedFrameCount(session: BoothSession): number {
+  if (!session || !Array.isArray(session.frames)) return 0;
   return session.frames.filter((f) => f.completed).length;
 }
 
 export function areAllFramesCompleted(session: BoothSession): boolean {
+  if (!session || !Array.isArray(session.frames)) return false;
   return session.frames.length === session.frameCount && session.frames.every((f) => f.completed);
 }
 
@@ -258,11 +337,51 @@ export function applyHalfShotCapture(
   session: BoothSession,
   frameIndex: number,
   role: ParticipantRole,
-  imageDataUrl: string,
+  imageUrl: string,
   timestamp: number
 ): BoothSession {
-  if (frameIndex < 0 || frameIndex >= session.frameCount) {
-    throw new Error(`Invalid frame index: ${frameIndex}`);
+  if (!session || typeof session !== 'object') {
+    throw new Error('Invalid session: session data is unavailable.');
+  }
+  if (
+    typeof frameIndex !== 'number' ||
+    !Number.isInteger(frameIndex) ||
+    frameIndex < 0 ||
+    frameIndex >= session.frameCount
+  ) {
+    throw new Error(`Invalid frame index: ${String(frameIndex)}`);
+  }
+  if (role !== 'A' && role !== 'B') {
+    throw new Error(`Invalid participant role: ${String(role)}.`);
+  }
+  if (typeof imageUrl !== 'string' || !imageUrl) {
+    throw new Error('A captured photo is required to save this side of the frame.');
+  }
+  if (!Array.isArray(session.frames)) {
+    throw new Error('Session frames are unavailable; this photo cannot be saved.');
+  }
+  const targetFrameExists = session.frames[frameIndex];
+  if (!targetFrameExists) {
+    throw new Error(`Frame ${frameIndex + 1} does not exist in this session.`);
+  }
+
+  if (session.retakeTarget) {
+    const retake = session.retakeTarget;
+    const retakeFrame = Number.isInteger(retake.frameIndex)
+      ? session.frames[retake.frameIndex]
+      : undefined;
+    const retakeRoleValid = retake.role === 'A' || retake.role === 'B';
+    const retakeHalfExists =
+      retakeFrame && retakeRoleValid
+        ? retake.role === 'A'
+          ? Boolean(retakeFrame.left)
+          : Boolean(retakeFrame.right)
+        : false;
+    if (!retakeFrame || !retakeRoleValid || !retakeHalfExists) {
+      throw new Error(
+        `Invalid retake target for frame ${Number.isInteger(retake.frameIndex) ? retake.frameIndex + 1 : String(retake.frameIndex)}.`
+      );
+    }
   }
 
   const active = getActiveCaptureState(session);
@@ -270,7 +389,7 @@ export function applyHalfShotCapture(
     throw new Error(`It is not Partner ${role}'s turn for Frame ${frameIndex + 1}.`);
   }
 
-  const participant = session.participants[role];
+  const participant = session.participants?.[role];
   if (!participant) {
     throw new Error(`Participant ${role} not found in session.`);
   }
@@ -279,7 +398,7 @@ export function applyHalfShotCapture(
   const halfShot: HalfShot = {
     role,
     authorName: participant.name,
-    imageDataUrl,
+    imageUrl,
     capturedAt: timestamp,
   };
 
@@ -312,19 +431,35 @@ export function advanceFromCompletedFrame(
   session: BoothSession,
   timestamp: number = Date.now()
 ): BoothSession {
-  const current = session.frames[session.activeFrameIndex];
+  if (!session || !Array.isArray(session.frames)) {
+    throw new Error('Both left and right photos are required before continuing.');
+  }
+  if (session.retakeTarget) {
+    throw new Error('Complete the pending retake before continuing.');
+  }
+  const current = Number.isInteger(session.activeFrameIndex)
+    ? session.frames[session.activeFrameIndex]
+    : undefined;
   if (!current || !current.completed) {
     throw new Error('Both left and right photos are required before continuing.');
   }
 
-  const nextUncompletedIndex = session.frames.findIndex((f) => !f.completed);
-  if (nextUncompletedIndex === -1) {
+  // Consistent with areAllFramesCompleted: only enter the studio when every
+  // frame in the session (length === frameCount) is completed.
+  if (areAllFramesCompleted(session)) {
     return {
       ...session,
       phase: 'studio',
       retakeTarget: null,
       updatedAt: timestamp,
     };
+  }
+
+  const nextUncompletedIndex = session.frames.findIndex((f) => !f.completed);
+  if (nextUncompletedIndex === -1) {
+    throw new Error(
+      'All listed frames are completed but the session frame count does not match; cannot advance.'
+    );
   }
 
   return {
@@ -343,14 +478,19 @@ export function updateSessionConfig(
   customSequence?: ParticipantRole[],
   timestamp: number = Date.now()
 ): BoothSession {
+  if (!session || typeof session !== 'object') {
+    throw new Error('Invalid session: session data is unavailable.');
+  }
+  // buildLeadSequence validates frameCount, preset, and any custom sequence.
   const leadSequence = buildLeadSequence(frameCount, preset, customSequence);
   const frames = createEmptyFrames(leadSequence);
+  const currentLayout = session.stripSettings?.layout;
   const nextLayout: StripLayout =
-    frameCount === 6 && session.stripSettings.layout === 'classic-4'
+    frameCount === 6 && currentLayout === 'classic-4'
       ? 'vertical-6'
-      : frameCount === 4 && session.stripSettings.layout === 'vertical-6'
+      : frameCount === 4 && currentLayout === 'vertical-6'
         ? 'classic-4'
-        : session.stripSettings.layout;
+        : (currentLayout ?? createDefaultStripSettings(frameCount).layout);
 
   return {
     ...session,
@@ -361,6 +501,7 @@ export function updateSessionConfig(
     retakeTarget: null,
     frames,
     stripSettings: {
+      ...createDefaultStripSettings(frameCount),
       ...session.stripSettings,
       layout: nextLayout,
     },
@@ -369,11 +510,13 @@ export function updateSessionConfig(
 }
 
 export function formatShortTime(timestamp: number): string {
+  if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) return '';
   const date = new Date(timestamp);
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 export function formatDateStamp(timestamp: number): string {
+  if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) return '';
   const date = new Date(timestamp);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

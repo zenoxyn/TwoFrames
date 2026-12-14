@@ -28,14 +28,12 @@
     font-family: var(--font-display);
     text-wrap: balance;
   }
-}
 
-.font-hand {
-  font-family: var(--font-hand);
-}
-
-.font-display {
-  font-family: var(--font-display);
+  :focus-visible {
+    outline: 2px solid #3F2E36;
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
 }
 
 /* Cute subtle micro-interactions (compositor-only: transform & opacity) */
@@ -197,17 +195,14 @@
 
 .animate-reaction-rise {
   animation: reactionRise 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-  will-change: transform;
 }
 
 .animate-reaction-pop {
   animation: reactionBubblePop 2.6s ease-in-out forwards;
-  will-change: transform, opacity;
 }
 
 .animate-reaction-spark {
   animation: reactionSparkDrift 1.85s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-  will-change: transform, opacity;
 }
 
 .animate-reaction-jelly {
@@ -227,7 +222,6 @@
 
 .animate-strip-print {
   animation: stripPrintDispense 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
 }
 
 .btn-cute {
@@ -243,6 +237,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hover\:scale-105:hover,
+  .hover\:scale-110:hover,
+  .group:hover .group-hover\:scale-110 {
+    transform: none !important;
+  }
   .animate-camera-flash,
   .animate-countdown-pop,
   .animate-float-gentle,

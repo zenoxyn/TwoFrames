@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, LogOut, Volume2, VolumeX } from 'lucide-react';
 import type { BoothSession } from '../shared/types';
 
@@ -21,16 +21,40 @@ export const Header: React.FC<HeaderProps> = ({
   onLeaveSession,
   onJumpToSection,
 }) => {
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const cancelLeaveRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!session) setShowLeaveConfirm(false);
+  }, [session]);
+
+  useEffect(() => {
+    if (!showLeaveConfirm) return;
+    cancelLeaveRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowLeaveConfirm(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showLeaveConfirm]);
+
+  const mobileSteps = [
+    { id: 'waiting', label: 'Waiting Space' },
+    { id: 'capturing', label: 'Photobooth' },
+    { id: 'studio', label: 'Photo Strip' },
+  ] as const;
+  const currentMobileLabel =
+    mobileSteps.find((step) => step.id === session?.phase)?.label ?? 'Waiting Space';
+
   return (
-    <header className="w-full border-b border-[#EDE0E4] bg-[#FCF8F4]/88 backdrop-blur-md sticky top-0 z-30">
+    <header className="w-full border-b border-[#EDE0E4] bg-[#FCF8F4]/95 sticky top-0 z-30">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
-          href="/"
+          href="#top"
           onClick={(e) => {
-            if (session) {
-              e.preventDefault();
-            }
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className="font-display text-lg sm:text-2xl font-semibold tracking-tight text-[#3F2E36] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
         >
@@ -44,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
         {session ? (
           <nav
             aria-label="Session stages"
-            className="hidden md:flex items-center gap-5 text-xs tracking-wide font-semibold text-[#8A717B]"
+            className="hidden md:flex items-center gap-5 text-xs tracking-wide font-semibold text-[#755668]"
           >
             <span
               className={`whitespace-nowrap shrink-0 transition-colors ${
@@ -115,9 +139,9 @@ export const Header: React.FC<HeaderProps> = ({
             aria-pressed={!soundMuted}
             aria-label={soundMuted ? 'Unmute photobooth sounds' : 'Mute photobooth sounds'}
             title={soundMuted ? 'Sound Off (tap to enable)' : 'Sound On (tap to mute)'}
-            className={`p-2 rounded-full border transition-colors cursor-pointer ${
+            className={`min-h-11 min-w-11 inline-flex items-center justify-center p-2 rounded-full border transition-colors cursor-pointer ${
               soundMuted
-                ? 'border-transparent text-[#8A717B] hover:text-[#3F2E36] hover:bg-white'
+                ? 'border-transparent text-[#755668] hover:text-[#3F2E36] hover:bg-white'
                 : 'border-[#EDE0E4] text-[#3F2E36] bg-white hover:border-[#F494AE]'
             }`}
           >
@@ -129,28 +153,72 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onCopyInvite}
-                className="btn-cute inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#3F2E36] bg-white border border-[#E6D5DC] hover:border-[#F494AE] hover:bg-[#FFF5F8] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={copiedInvite ? 'Invite copied' : 'Copy invite link'}
+                className="btn-cute min-h-11 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#3F2E36] bg-white border border-[#E6D5DC] hover:border-[#F494AE] hover:bg-[#FFF5F8] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {copiedInvite ? (
                   <>
                     <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2F6B48]" />
-                    <span>Invite Copied!</span>
+                    <span className="hidden sm:inline">Invite Copied!</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    <span>Copy Invite</span>
+                    <span className="hidden sm:inline">Copy Invite</span>
                   </>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={onLeaveSession}
-                aria-label="Leave photobooth session"
-                className="p-2 text-[#705963] hover:text-[#3F2E36] hover:bg-white rounded-full transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowLeaveConfirm(true)}
+                  aria-label="Leave photobooth session"
+                  aria-expanded={showLeaveConfirm}
+                  aria-haspopup="dialog"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[#705963] hover:text-[#3F2E36] hover:bg-white rounded-full transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+                {showLeaveConfirm && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      onClick={() => setShowLeaveConfirm(false)}
+                      className="fixed inset-0 z-10 cursor-default"
+                    />
+                    <div
+                      role="dialog"
+                      aria-label="Leave this booth?"
+                      className="absolute right-0 top-[calc(100%+8px)] z-20 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#EDE0E4] bg-white p-4 shadow-[0_18px_38px_-18px_rgba(63,46,54,0.35)]"
+                    >
+                      <p className="text-sm font-semibold text-[#3F2E36]">Leave this booth?</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#755668]">
+                        Photos in this session will be lost.
+                      </p>
+                      <div className="mt-3 flex items-center justify-end gap-2">
+                        <button
+                          ref={cancelLeaveRef}
+                          type="button"
+                          onClick={() => setShowLeaveConfirm(false)}
+                          className="min-h-11 px-4 rounded-full border border-[#EDE0E4] bg-[#FCF8F4] text-xs font-semibold text-[#3F2E36] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowLeaveConfirm(false);
+                            onLeaveSession();
+                          }}
+                          className="min-h-11 px-4 rounded-full bg-[#7A2742] text-[#FCF8F4] text-xs font-semibold cursor-pointer"
+                        >
+                          Leave
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           ) : (
             <button
@@ -163,6 +231,35 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
       </div>
+      {session && (
+        <nav
+          aria-label="Session progress"
+          className="md:hidden border-t border-[#EDE0E4] px-4 py-1.5 flex items-center justify-center gap-2 text-[11px] font-semibold text-[#755668]"
+        >
+          <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+            {mobileSteps.map((step, idx) => (
+              <span
+                key={step.id}
+                className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] ${
+                  session.phase === step.id
+                    ? 'bg-[#3F2E36] text-[#FCF8F4]'
+                    : 'bg-white border border-[#EDE0E4] text-[#755668]'
+                }`}
+              >
+                {idx + 1}
+              </span>
+            ))}
+          </span>
+          <span aria-current="step" className="text-[#3F2E36]">
+            {currentMobileLabel}
+          </span>
+          <span className="sr-only">
+            Step{' '}
+            {mobileSteps.findIndex((step) => step.id === session.phase) + 1} of{' '}
+            {mobileSteps.length}: {currentMobileLabel}
+          </span>
+        </nav>
+      )}
     </header>
   );
 };

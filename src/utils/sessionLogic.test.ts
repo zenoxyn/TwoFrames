@@ -11,14 +11,17 @@ import {
   formatStripHeaderTitle,
   generateSessionCode,
   getActiveCaptureState,
+  normalizeAvatar,
   normalizeAvatarIcon,
   normalizeEmoteStyle,
   normalizeReactionKind,
   normalizeSessionCode,
   updateSessionConfig,
+  validateParticipantId,
   validateParticipantName,
 } from './sessionLogic';
 import type { BoothSession } from '../shared/types';
+import { hashToken, roleFromToken, tokenMatchesHash } from '../../api/_lib/auth';
 
 function makeMockSession(overrides?: Partial<BoothSession>): BoothSession {
   const leadSequence = buildLeadSequence(4, 'a-first');
@@ -61,9 +64,10 @@ function makeMockSession(overrides?: Partial<BoothSession>): BoothSession {
 test('generateSessionCode and normalizeSessionCode work deterministically', () => {
   const seen = new Set<string>();
   const code = generateSessionCode(seen);
-  assert.equal(code.length, 6);
-  assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal(code.length, 8);
+  assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
   assert.equal(normalizeSessionCode(' luv-42a '), 'LUV42A');
+  assert.equal(normalizeSessionCode('abcd2345extra'), 'ABCD2345');
 });
 
 test('validateParticipantName rejects invalid names', () => {
@@ -109,7 +113,7 @@ test('split-frame capture fills LEFT (A) then RIGHT (B) inside the same frame be
 
   // A captures LEFT of Frame 1
   session = applyHalfShotCapture(session, 0, 'A', 'a-frame0', 3000);
-  assert.equal(session.frames[0].left?.imageDataUrl, 'a-frame0');
+  assert.equal(session.frames[0].left?.imageUrl, 'a-frame0');
   assert.equal(session.frames[0].right, null);
   assert.equal(session.frames[0].completed, false);
 
@@ -158,7 +162,7 @@ test('b-first lead order still places B on RIGHT and A on LEFT', () => {
   assert.equal(firstState?.side, 'right');
 
   session = applyHalfShotCapture(session, 0, 'B', 'b-shot', 100);
-  assert.equal(session.frames[0].right?.imageDataUrl, 'b-shot');
+  assert.equal(session.frames[0].right?.imageUrl, 'b-shot');
   assert.equal(session.frames[0].left, null);
 
   const secondState = getActiveCaptureState(session);
@@ -193,8 +197,8 @@ test('retakeTarget targets specific user side inside a completed frame', () => {
   });
 
   session = applyHalfShotCapture(session, 0, 'A', 'a-retake', 300);
-  assert.equal(session.frames[0].left?.imageDataUrl, 'a-retake');
-  assert.equal(session.frames[0].right?.imageDataUrl, 'b-orig');
+  assert.equal(session.frames[0].left?.imageUrl, 'a-retake');
+  assert.equal(session.frames[0].right?.imageUrl, 'b-orig');
   assert.equal(session.frames[0].completed, true);
   assert.equal(session.retakeTarget, null);
 });
@@ -226,4 +230,128 @@ test('avatar icon, emote style, reaction kind, and custom strip header helpers n
   const defaults = createDefaultStripSettings(4);
   assert.equal(defaults.pattern, 'solid');
   assert.equal(defaults.headerTitle, '');
+});
+
+test('validators are type-safe against non-string input', () => {
+  assert.ok(validateParticipantName(123 as unknown as string));
+  assert.ok(validateParticipantName(undefined as unknown as string));
+  assert.ok(validateParticipantName(null as unknown as string));
+  assert.equal(normalizeSessionCode(undefined as unknown as string), '');
+  assert.equal(normalizeSessionCode(null as unknown as string), '');
+  assert.equal(normalizeSessionCode(12345678 as unknown as string), '');
+  assert.equal(normalizeAvatar('sky'), 'sky');
+  assert.equal(normalizeAvatar('bogus' as unknown as string), 'rose');
+  assert.equal(normalizeAvatar(42 as unknown as string), 'rose');
+  assert.equal(normalizeAvatarIcon(123 as unknown as string), 'initial');
+  assert.equal(normalizeReactionKind(undefined as unknown as string), 'heart');
+  assert.equal(validateParticipantId('valid-id_1'), null);
+  assert.ok(validateParticipantId(''));
+  assert.ok(validateParticipantId('has space'));
+  assert.ok(validateParticipantId('has\ttab'));
+  assert.ok(validateParticipantId(123 as unknown as string));
+  assert.ok(validateParticipantId('x'.repeat(129)));
+});
+
+test('invalid frameCount, preset, and custom lead sequence are rejected', () => {
+  const session = makeMockSession();
+  for (const bad of [0, 4.5, '6', 100_000_000, -4, Number.NaN]) {
+    assert.throws(() => buildLeadSequence(bad as unknown as 4, 'a-first'));
+    assert.throws(() =>
+      updateSessionConfig(session, bad as unknown as 4, 'a-first', undefined, 9000)
+    );
+  }
+  assert.throws(() => buildLeadSequence(4, 'bogus' as unknown as 'a-first'));
+  assert.throws(() =>
+    updateSessionConfig(session, 4, 'bogus' as unknown as 'a-first', undefined, 9000)
+  );
+  assert.throws(() => buildLeadSequence(4, 'custom', ['A', 'B'] as unknown as ['A', 'B', 'A', 'B']));
+  assert.throws(() =>
+    buildLeadSequence(4, 'custom', ['A', 'X', 'A', 'B'] as unknown as ['A', 'B', 'A', 'B'])
+  );
+  assert.throws(() =>
+    updateSessionConfig(session, 6, 'custom', ['A', 'B', 'A', 'B'] as unknown as ['A', 'B', 'A', 'B', 'A', 'B'], 9000)
+  );
+});
+
+test('advance during a pending retake throws', () => {
+  let session = makeMockSession({ phase: 'capturing' });
+  session = applyHalfShotCapture(session, 0, 'A', 'a-frame0', 3000);
+  session = applyHalfShotCapture(session, 0, 'B', 'b-frame0', 3500);
+  session.retakeTarget = { frameIndex: 0, role: 'A' };
+  assert.throws(() => advanceFromCompletedFrame(session, 4000), /retake/i);
+});
+
+test('areAllFramesCompleted and advanceFromCompletedFrame agree on studio transition', () => {
+  // Truncated frame list: every listed frame completed but length !== frameCount.
+  const truncated = makeMockSession({
+    phase: 'capturing',
+    frames: createEmptyFrames(buildLeadSequence(4, 'a-first'))
+      .slice(0, 3)
+      .map((frame) => ({
+        ...frame,
+        left: { role: 'A' as const, authorName: 'Jisoo', imageUrl: 'a', capturedAt: 1 },
+        right: { role: 'B' as const, authorName: 'Minho', imageUrl: 'b', capturedAt: 2 },
+        completed: true,
+      })),
+  });
+  assert.equal(areAllFramesCompleted(truncated), false);
+  assert.throws(() => advanceFromCompletedFrame(truncated, 5000));
+
+  // Incomplete session: areAll is false and advance does not enter studio.
+  let partial = makeMockSession({ phase: 'capturing' });
+  partial = applyHalfShotCapture(partial, 0, 'A', 'a-0', 100);
+  partial = applyHalfShotCapture(partial, 0, 'B', 'b-0', 200);
+  assert.equal(areAllFramesCompleted(partial), false);
+  const advanced = advanceFromCompletedFrame(partial, 300);
+  assert.equal(advanced.phase, 'capturing');
+  assert.equal(areAllFramesCompleted(advanced), false);
+});
+
+test('out-of-bounds and mismatched retake targets are hardened', () => {
+  const isDescriptiveError = (err: unknown) =>
+    err instanceof Error && !(err instanceof TypeError) && err.message.length > 0;
+
+  // Retake frame index out of bounds: no active capture, capture throws descriptive Error.
+  const oob = makeMockSession({ phase: 'capturing' });
+  oob.retakeTarget = { frameIndex: 99, role: 'A' };
+  assert.equal(getActiveCaptureState(oob), null);
+  assert.throws(() => applyHalfShotCapture(oob, 0, 'A', 'x', 100), isDescriptiveError);
+
+  // Retake role has no half-shot in that frame yet.
+  let missingHalf = makeMockSession({ phase: 'capturing' });
+  missingHalf = applyHalfShotCapture(missingHalf, 0, 'A', 'a-frame0', 3000);
+  missingHalf.retakeTarget = { frameIndex: 0, role: 'B' };
+  assert.equal(getActiveCaptureState(missingHalf), null);
+  assert.throws(() => applyHalfShotCapture(missingHalf, 0, 'B', 'x', 3100), isDescriptiveError);
+
+  // Retake role mismatch: retake is for A, B cannot capture it.
+  let mismatch = makeMockSession({ phase: 'capturing' });
+  mismatch = applyHalfShotCapture(mismatch, 0, 'A', 'a-orig', 100);
+  mismatch = applyHalfShotCapture(mismatch, 0, 'B', 'b-orig', 200);
+  mismatch.retakeTarget = { frameIndex: 0, role: 'A' };
+  assert.throws(() => applyHalfShotCapture(mismatch, 0, 'B', 'b-retake', 300), isDescriptiveError);
+  assert.throws(() => applyHalfShotCapture(mismatch, 1, 'A', 'a-other', 300), isDescriptiveError);
+});
+
+test('token hashes verify deterministically and derive the owning role', () => {
+  const hash = hashToken('test-token');
+  assert.match(hash, /^[0-9a-f]{64}$/);
+  assert.equal(hashToken('test-token'), hash);
+  assert.equal(tokenMatchesHash('test-token', hash), true);
+  assert.equal(tokenMatchesHash('wrong-token', hash), false);
+  assert.equal(tokenMatchesHash('test-token', undefined), false);
+  const secrets = { A: hashToken('a-token'), B: hashToken('b-token') };
+  assert.equal(roleFromToken(secrets, 'a-token'), 'A');
+  assert.equal(roleFromToken(secrets, 'b-token'), 'B');
+  assert.equal(roleFromToken(secrets, 'nope'), null);
+  assert.equal(roleFromToken(secrets, null), null);
+});
+
+test('generateSessionCode retries on collision and stays 8 chars from unambiguous alphabet', () => {
+  const first = generateSessionCode(new Set());
+  assert.equal(first.length, 8);
+  assert.doesNotMatch(first, /[IO01]/);
+  const second = generateSessionCode(new Set([first]));
+  assert.equal(second.length, 8);
+  assert.notEqual(second, first);
 });

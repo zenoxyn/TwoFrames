@@ -96,7 +96,7 @@ export interface Participant {
 export interface HalfShot {
   role: ParticipantRole;
   authorName: string;
-  imageDataUrl: string;
+  imageUrl: string;
   capturedAt: number;
 }
 
@@ -196,7 +196,7 @@ export type ClientMessage =
       code: string;
       participantId: string;
       frameIndex: number;
-      imageDataUrl: string;
+      imageUrl: string;
     }
   | {
       type: 'frame:advance';
@@ -241,3 +241,79 @@ export type ServerMessage =
       code: string;
       message: string;
     };
+
+// Runtime allowlists (single source of truth for server-side validation).
+export const FRAME_COUNTS: readonly FrameCount[] = [4, 6];
+
+export const TURN_ORDER_PRESETS: readonly TurnOrderPreset[] = [
+  'a-first',
+  'b-first',
+  'alternating-lead',
+  'custom',
+];
+
+export const AVATAR_IDS: readonly AvatarId[] = ['rose', 'peach', 'lavender', 'butter', 'sage', 'sky'];
+
+export const AVATAR_ICON_IDS: readonly AvatarIconId[] = [
+  'initial',
+  'bunny',
+  'bear',
+  'strawberry',
+  'ribbon',
+  'kitty',
+  'cloud',
+];
+
+export const EMOTE_STYLES: readonly EmoteStyle[] = ['kawaii', 'pixel'];
+
+export const REACTION_KINDS: readonly ReactionKind[] = ['heart', 'sparkle', 'hug', 'kiss'];
+
+export const PARTICIPANT_ACTIVITIES: readonly Participant['activity'][] = [
+  'idle',
+  'ready',
+  'countdown',
+  'reviewing',
+];
+
+export const STRIP_LAYOUTS: readonly StripLayout[] = [
+  'classic-4',
+  'vertical-6',
+  'collage-2x2',
+  'timeline',
+];
+
+export const PHOTO_FILTERS: readonly PhotoFilter[] = [
+  'original',
+  'bw',
+  'vintage',
+  'soft-pink',
+  'warm-retro',
+];
+
+export const FRAME_THEMES: readonly FrameTheme[] = [
+  'cream',
+  'blush',
+  'lavender',
+  'peach',
+  'charcoal',
+  'polaroid',
+];
+
+export const FRAME_PATTERNS: readonly FramePattern[] = [
+  'solid',
+  'gingham',
+  'polkadot',
+  'hearts',
+  'ribbon',
+];
+
+export const STICKER_KINDS: readonly StickerKind[] = [
+  'heart',
+  'sparkles',
+  'star',
+  'bow',
+  'clover',
+  'moon',
+  'kiss',
+  'film',
+];

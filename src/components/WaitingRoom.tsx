@@ -28,6 +28,7 @@ interface WaitingRoomProps {
   onStartPhotobooth: () => void;
   onSendReaction: (kind: ReactionKind) => void;
   onShowToast?: (message: string) => void;
+  socketReady?: boolean;
 }
 
 const ORDER_PRESETS: { id: TurnOrderPreset; label: string; summary: string }[] = [
@@ -44,6 +45,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
   onStartPhotobooth,
   onSendReaction,
   onShowToast,
+  socketReady = true,
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -56,8 +58,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
   })();
 
   const copyText = async (text: string, type: 'code' | 'link') => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const markCopied = () => {
       if (type === 'code') {
         setCopiedCode(true);
         onShowToast?.(`Copied booth code ${session.code} ♡`);
@@ -67,8 +68,33 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         onShowToast?.('Invitation link copied! Send it to your partner ♡');
         window.setTimeout(() => setCopiedLink(false), 1800);
       }
+    };
+    const fallbackCopy = (value: string) => {
+      const textarea = document.createElement('textarea');
+      textarea.value = value;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
+    };
+    try {
+      await navigator.clipboard.writeText(text);
+      markCopied();
     } catch {
-      // ignore clipboard errors
+      if (fallbackCopy(text)) {
+        markCopied();
+      } else {
+        onShowToast?.("Couldn't copy that — please copy it manually ♡");
+      }
     }
   };
 
@@ -106,19 +132,19 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             />
           ) : (
             <div className="w-20 h-20 rounded-full bg-[#FFF2F5] border border-dashed border-[#F494AE] flex items-center justify-center shrink-0 animate-float-gentle">
-              <Users className="w-7 h-7 text-[#A3697B]" />
+              <Users className="w-7 h-7 text-[#755668]" />
             </div>
           )}
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-[#8A717B]">
+            <p className="text-xs font-medium text-[#755668]">
               Partner {role} · {sideLabel}
               {isYou ? ' · You' : ''}
             </p>
             <h2 className="font-display text-2xl font-semibold text-[#3F2E36] truncate mt-0.5">
               {participant ? participant.name : 'Waiting for your other half ♡'}
             </h2>
-            <div className="flex items-center gap-2 mt-2 text-xs sm:text-sm">
+            <div aria-live="polite" className="flex items-center gap-2 mt-2 text-xs sm:text-sm">
               <span
                 aria-hidden="true"
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -160,7 +186,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
       {/* Header + Minimalist Booth Ticket */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#9A6879]">
+          <p className="text-xs font-medium text-[#7A4A5E]">
             Waiting Space · Live Couple Sync
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3F2E36]">
@@ -178,7 +204,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         {/* Sleek Booth Code & Share Ticket */}
         <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-4 shrink-0 shadow-[0_10px_28px_-22px_rgba(63,46,54,0.16)]">
           <div>
-            <p className="text-[11px] font-medium tracking-wide text-[#8A717B]">Booth code</p>
+            <p className="text-[11px] font-medium tracking-wide text-[#755668]">Booth code</p>
             <p
               data-testid="session-code-display"
               className="font-mono text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums"
@@ -234,7 +260,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             </div>
             <div className="hidden md:block w-px h-4 border-l border-dashed border-[#DDD3F6]" />
             {!bothConnected && (
-              <span className="text-[11px] font-medium text-[#8A717B] md:text-center">
+              <span className="text-[11px] font-medium text-[#755668] md:text-center">
                 linking...
               </span>
             )}
@@ -254,6 +280,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
           <ReactionBar
             onSendReaction={onSendReaction}
             emoteStyle={session.participants[yourRole]?.emoteStyle ?? emoteStyle}
+            socketReady={socketReady}
           />
         </div>
       </section>
@@ -271,21 +298,26 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
           </div>
 
           {/* Frame Count Selector */}
-          <div className="inline-flex items-center gap-1 p-1 bg-[#F7EFF1] rounded-full self-start">
+          <div
+            role="group"
+            aria-label="Frame count"
+            className="inline-flex items-center gap-1 p-1 bg-[#F7EFF1] rounded-full self-start"
+          >
             {([4, 6] as FrameCount[]).map((count) => (
               <button
                 key={count}
                 type="button"
+                aria-pressed={session.frameCount === count}
                 onClick={() =>
                   onUpdateConfig(
                     count,
                     session.turnOrderPreset === 'custom' ? 'a-first' : session.turnOrderPreset
                   )
                 }
-                className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 px-4 py-1.5 inline-flex items-center text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
                   session.frameCount === count
                     ? 'bg-white text-[#3F2E36] shadow-xs'
-                    : 'text-[#846A74] hover:text-[#3F2E36]'
+                    : 'text-[#755668] hover:text-[#3F2E36]'
                 }`}
               >
                 {count} Frames
@@ -294,14 +326,21 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
           </div>
         </div>
 
+        {session.turnOrderPreset === 'custom' && (
+          <p className="text-xs font-medium text-[#755668]">
+            Heads up: changing the frame count will reset your custom turn order to Left First.
+          </p>
+        )}
+
         {/* Order Presets */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Turn order preset" className="flex flex-wrap items-center gap-2">
           {ORDER_PRESETS.map((preset) => {
             const active = session.turnOrderPreset === preset.id;
             return (
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() =>
                   onUpdateConfig(
                     session.frameCount,
@@ -309,7 +348,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     buildLeadSequence(session.frameCount, preset.id)
                   )
                 }
-                className={`btn-cute px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                className={`btn-cute min-h-11 px-4 py-2 inline-flex items-center rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                     : 'bg-[#FCF8F4] text-[#5E4752] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -334,7 +373,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                 aria-label={`Frame ${idx + 1}: ${firstLabel} captures first. Click to swap starter.`}
                 className="btn-cute p-3.5 rounded-2xl border border-[#EDE0E4] bg-[#FCF8F4] hover:border-[#F494AE] text-left cursor-pointer space-y-2.5"
               >
-                <div className="flex items-center justify-between text-[11px] font-medium text-[#8A717B]">
+                <div className="flex items-center justify-between text-[11px] font-medium text-[#755668]">
                   <span>Frame {idx + 1} · 50/50</span>
                   <RefreshCw className="w-3 h-3" />
                 </div>
@@ -345,7 +384,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     className={`py-2 px-2 truncate text-center border-r border-[#EAE0E4] ${
                       leadRole === 'A'
                         ? 'bg-[#FFD9E3]/75 text-[#3F2E36]'
-                        : 'bg-white text-[#8A717B]'
+                        : 'bg-white text-[#755668]'
                     }`}
                   >
                     {partnerAName}
@@ -354,7 +393,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     className={`py-2 px-2 truncate text-center ${
                       leadRole === 'B'
                         ? 'bg-[#E3D6FF]/75 text-[#3F2E36]'
-                        : 'bg-white text-[#8A717B]'
+                        : 'bg-white text-[#755668]'
                     }`}
                   >
                     {partnerBName}
@@ -370,16 +409,20 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         </div>
 
         <div className="pt-5 border-t border-[#EDE0E4] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <p className="text-sm text-[#6E5661]">
+          <p id="start-hint" className="text-sm text-[#6E5661]">
             {bothConnected
               ? `${firstLeadName} poses on the ${firstLeadSide} side of Frame 1 first!`
               : 'Waiting for your partner to connect so we can open the camera booth ♡'}
           </p>
+          <span id="start-requirement" className="sr-only">
+            Both partners must be connected before the photobooth can start.
+          </span>
           <button
             type="button"
             disabled={!bothConnected}
+            aria-describedby="start-hint start-requirement"
             onClick={onStartPhotobooth}
-            className="btn-cute px-7 py-3.5 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] disabled:bg-[#E7D9DE] disabled:text-[#8E7480] text-[#3F2E36] font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(255,143,171,0.8)] disabled:shadow-none"
+            className="btn-cute px-7 py-3.5 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] disabled:bg-[#E7D9DE] disabled:text-[#5E4752] text-[#3F2E36] font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(255,143,171,0.8)] disabled:shadow-none"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>Start Photobooth ♡</span>

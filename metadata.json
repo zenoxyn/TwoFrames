@@ -1,6 +1,0 @@
-{
-  "name": "TwoFrames — LDR Virtual Photobooth",
-  "description": "An interactive virtual photobooth for long-distance couples and friends to take alternating webcam photos in real time and craft custom photostrips together.",
-  "requestFramePermissions": ["camera"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useMemo } from 'react';
 import type { ReactionBurst } from '../shared/types';
 import { REACTION_OPTIONS } from '../utils/sessionLogic';
 import { CuteEmote } from './CuteEmote';
@@ -10,47 +10,54 @@ interface ReactionOverlayProps {
 const SPAWN_LANES = [22, 68, 38, 78, 52];
 const DRIFT_PATTERN = [-14, 14, -8, 10, 0];
 
+function hashBurstId(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
 export const ReactionOverlay: React.FC<ReactionOverlayProps> = ({ reactions }) => {
-  const laneCoordsRef = useRef<Map<string, { left: number; drift: number }>>(new Map());
-  const laneCursorRef = useRef(0);
+  const coordsById = useMemo(() => {
+    const map = new Map<string, { left: number; drift: number }>();
+    for (const burst of reactions) {
+      const idx = hashBurstId(burst.id) % SPAWN_LANES.length;
+      map.set(burst.id, {
+        left: SPAWN_LANES[idx],
+        drift: DRIFT_PATTERN[idx],
+      });
+    }
+    return map;
+  }, [reactions]);
 
   if (reactions.length === 0) return null;
 
   return (
     <div
-      aria-live="polite"
-      aria-label="Live partner reactions"
+      aria-hidden="true"
       data-testid="reaction-overlay"
       className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center overflow-visible"
     >
       <div className="relative w-full max-w-lg h-56">
-        {reactions.map((burst) => {
+        {reactions.map((burst, burstIdx) => {
           const meta =
             REACTION_OPTIONS.find((item) => item.kind === burst.kind) ?? REACTION_OPTIONS[0];
           const styleMode = burst.senderEmoteStyle ?? 'kawaii';
-
-          let coords = laneCoordsRef.current.get(burst.id);
-          if (!coords) {
-            const idx = laneCursorRef.current % SPAWN_LANES.length;
-            laneCursorRef.current += 1;
-            coords = {
-              left: SPAWN_LANES[idx],
-              drift: DRIFT_PATTERN[idx],
-            };
-            laneCoordsRef.current.set(burst.id, coords);
-            if (laneCoordsRef.current.size > 40) {
-              const oldestKey = laneCoordsRef.current.keys().next().value;
-              if (oldestKey) laneCoordsRef.current.delete(oldestKey);
-            }
-          }
+          const coords = coordsById.get(burst.id) ?? {
+            left: SPAWN_LANES[0],
+            drift: DRIFT_PATTERN[0],
+          };
           const leftPercent = coords.left;
           const driftX = coords.drift;
+          // On mobile only the two most recent bursts stay visible.
+          const hiddenOnMobile = burstIdx < reactions.length - 2;
 
           return (
             <div
               key={burst.id}
               style={{ left: `${leftPercent}%` }}
-              className="absolute bottom-0 -translate-x-1/2"
+              className={`absolute bottom-0 -translate-x-1/2 ${hiddenOnMobile ? 'hidden sm:block' : ''}`}
             >
               <div
                 className="animate-reaction-rise relative"

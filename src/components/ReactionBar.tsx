@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { EmoteStyle, ReactionKind } from '../shared/types';
 import { REACTION_OPTIONS } from '../utils/sessionLogic';
 import { unlockBoothAudio } from '../utils/soundEffects';
@@ -8,24 +8,37 @@ interface ReactionBarProps {
   onSendReaction: (kind: ReactionKind) => void;
   emoteStyle?: EmoteStyle;
   compact?: boolean;
+  socketReady?: boolean;
 }
 
 export const ReactionBar: React.FC<ReactionBarProps> = ({
   onSendReaction,
   emoteStyle = 'kawaii',
   compact = false,
+  socketReady = true,
 }) => {
-  const lastTapRef = useRef<number>(0);
+  const lastTapByKindRef = useRef<Map<ReactionKind, number>>(new Map());
+  const popTimeoutRef = useRef<number | undefined>(undefined);
   const [poppingButton, setPoppingButton] = useState<{ kind: ReactionKind; tick: number } | null>(
     null
   );
 
+  useEffect(() => {
+    return () => {
+      if (popTimeoutRef.current) window.clearTimeout(popTimeoutRef.current);
+    };
+  }, []);
+
   const handleTap = (kind: ReactionKind) => {
+    if (!socketReady) return;
     const now = Date.now();
-    if (now - lastTapRef.current < 110) return;
-    lastTapRef.current = now;
+    const lastTap = lastTapByKindRef.current.get(kind) ?? 0;
+    if (now - lastTap < 110) return;
+    lastTapByKindRef.current.set(kind, now);
     unlockBoothAudio();
     setPoppingButton({ kind, tick: now });
+    if (popTimeoutRef.current) window.clearTimeout(popTimeoutRef.current);
+    popTimeoutRef.current = window.setTimeout(() => setPoppingButton(null), 600);
     onSendReaction(kind);
   };
 
@@ -37,7 +50,7 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
         compact ? '' : 'bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-full px-3.5 py-2 sm:py-1.5 shadow-[0_8px_22px_-18px_rgba(63,46,54,0.14)]'
       }`}
     >
-      <span className="text-xs font-medium text-[#8A717B] px-1 whitespace-nowrap">
+      <span className="text-xs font-medium text-[#755668] px-1 whitespace-nowrap">
         Send love:
       </span>
       {REACTION_OPTIONS.map((item) => {
@@ -47,8 +60,9 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
             key={item.kind}
             type="button"
             onClick={() => handleTap(item.kind)}
+            disabled={!socketReady}
             aria-label={`Send ${item.label} reaction`}
-            className="btn-cute group px-3 py-1.5 rounded-full bg-[#FCF8F4] hover:bg-[#FFF0F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="btn-cute group min-h-11 px-3 rounded-full bg-[#FCF8F4] hover:bg-[#FFF0F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span
               key={isPopping ? poppingButton.tick : 'idle'}
