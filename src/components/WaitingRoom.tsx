@@ -346,7 +346,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         )}
 
         {/* Order Presets */}
-        <div role="group" aria-label="Turn order preset" className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Turn order preset" className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
           {ORDER_PRESETS.map((preset) => {
             const active = session.turnOrderPreset === preset.id;
             return (
@@ -361,7 +361,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     buildLeadSequence(session.frameCount, preset.id)
                   )
                 }
-                className={`btn-cute min-h-9 sm:min-h-11 max-w-full px-2.5 sm:px-4 py-2 inline-flex items-center rounded-full text-[11px] sm:text-xs font-semibold border transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap ${
+                className={`btn-cute min-h-8 sm:min-h-11 w-full sm:w-auto max-w-full px-3 sm:px-4 py-1.5 sm:py-2 inline-flex items-center justify-start sm:justify-center rounded-full text-[11px] sm:text-xs font-semibold leading-tight border transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap ${
                   active
                     ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                     : 'bg-[#FCF8F4] text-[#5E4752] border-[#EDE0E4] hover:border-[#F494AE]'
