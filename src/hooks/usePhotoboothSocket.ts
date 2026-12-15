@@ -410,9 +410,20 @@ export function usePhotoboothSocket(onReactionBurst?: (reaction: ReactionBurst) 
         const res = await fetch('/api/health', { signal: controller.signal });
         if (cancelled) return;
         if (res.ok) {
-          setSocketReady(true);
-          setIsConnecting(false);
-          return;
+          // Require the actual JSON payload: a static-only server (vite
+          // preview / dev:ui) answers /api/health with the SPA index.html
+          // and HTTP 200, which must not be mistaken for a live API.
+          const data: unknown = await res.json().catch(() => null);
+          if (cancelled) return;
+          if (
+            data !== null &&
+            typeof data === 'object' &&
+            (data as { ok?: unknown }).ok === true
+          ) {
+            setSocketReady(true);
+            setIsConnecting(false);
+            return;
+          }
         }
       } catch {
         if (cancelled) return;
