@@ -19,10 +19,5 @@
         { "key": "Permissions-Policy", "value": "camera=(self), microphone=()" }
       ]
     }
-  ],
-  "functions": {
-    "api/**/*.ts": {
-      "maxDuration": 10
-    }
-  }
+  ]
 }

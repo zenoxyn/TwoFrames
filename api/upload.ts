@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { normalizeSessionCode } from '../src/utils/sessionLogic';
-import { roleFromToken } from './_lib/auth';
-import { ApiError } from './_lib/errors';
-import { getBearerToken, getJsonBody, handleError, methodNotAllowed } from './_lib/http';
-import { parsePhotoDataUrl } from './_lib/session';
-import { getStore } from './_lib/store';
+import { normalizeSessionCode } from '../src/utils/sessionLogic.js';
+import { roleFromToken } from './_lib/auth.js';
+import { ApiError } from './_lib/errors.js';
+import { getBearerToken, getJsonBody, handleError, methodNotAllowed } from './_lib/http.js';
+import { parsePhotoDataUrl } from './_lib/session.js';
+import { getStore } from './_lib/store.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   try {

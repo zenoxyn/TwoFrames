@@ -11,8 +11,8 @@ import type {
   StripLayout,
   StripSettings,
   TurnOrderPreset,
-} from '../shared/types';
-import { AVATAR_IDS, FRAME_COUNTS, TURN_ORDER_PRESETS } from '../shared/types';
+} from '../shared/types.js';
+import { AVATAR_IDS, FRAME_COUNTS, TURN_ORDER_PRESETS } from '../shared/types.js';
 
 // 8-character codes from an unambiguous alphabet (no I, O, 0, or 1).
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

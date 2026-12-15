@@ -5,8 +5,8 @@ import type {
   ParticipantRole,
   ReactionBurst,
   TurnOrderPreset,
-} from '../../src/shared/types';
-import { PARTICIPANT_ACTIVITIES, TURN_ORDER_PRESETS } from '../../src/shared/types';
+} from '../../src/shared/types.js';
+import { PARTICIPANT_ACTIVITIES, TURN_ORDER_PRESETS } from '../../src/shared/types.js';
 import {
   advanceFromCompletedFrame,
   applyHalfShotCapture,
@@ -20,9 +20,9 @@ import {
   updateSessionConfig,
   validateParticipantId,
   validateParticipantName,
-} from '../../src/utils/sessionLogic';
-import { generateToken, hashToken, roleFromToken } from '../_lib/auth';
-import { ApiError } from '../_lib/errors';
+} from '../../src/utils/sessionLogic.js';
+import { generateToken, hashToken, roleFromToken } from '../_lib/auth.js';
+import { ApiError } from '../_lib/errors.js';
 import {
   getBearerToken,
   getClientIp,
@@ -30,7 +30,7 @@ import {
   getQueryValue,
   handleError,
   methodNotAllowed,
-} from '../_lib/http';
+} from '../_lib/http.js';
 import {
   applyMutation,
   buildView,
@@ -39,8 +39,8 @@ import {
   isValidPhotoUrl,
   slotHasAnyHalfShot,
   touchLastSeen,
-} from '../_lib/session';
-import { getStore } from '../_lib/store';
+} from '../_lib/session.js';
+import { getStore } from '../_lib/store.js';
 
 const REACTION_MIN_INTERVAL_MS = 300;
 const PUBLIC_RATE_LIMIT = 30;

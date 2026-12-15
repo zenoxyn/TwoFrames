@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ApiError } from './errors';
+import { ApiError } from './errors.js';
 
 export function sendErrorBody(
   res: VercelResponse,

@@ -19,9 +19,9 @@ import {
   updateSessionConfig,
   validateParticipantId,
   validateParticipantName,
-} from './sessionLogic';
-import type { BoothSession } from '../shared/types';
-import { hashToken, roleFromToken, tokenMatchesHash } from '../../api/_lib/auth';
+} from './sessionLogic.js';
+import type { BoothSession } from '../shared/types.js';
+import { hashToken, roleFromToken, tokenMatchesHash } from '../../api/_lib/auth.js';
 
 function makeMockSession(overrides?: Partial<BoothSession>): BoothSession {
   const leadSequence = buildLeadSequence(4, 'a-first');

@@ -4,16 +4,16 @@ import type {
   ParticipantRole,
   StickerPlacement,
   StripSettings,
-} from '../../src/shared/types';
+} from '../../src/shared/types.js';
 import {
   FRAME_PATTERNS,
   FRAME_THEMES,
   PHOTO_FILTERS,
   STICKER_KINDS,
   STRIP_LAYOUTS,
-} from '../../src/shared/types';
-import { ApiError } from './errors';
-import { getStore, type SessionDoc, type SessionMeta } from './store';
+} from '../../src/shared/types.js';
+import { ApiError } from './errors.js';
+import { getStore, type SessionDoc, type SessionMeta } from './store.js';
 
 export const CONNECTED_WINDOW_MS = 10_000;
 const REACTION_CAP = 20;

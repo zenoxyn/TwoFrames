@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { BoothSession, Participant } from '../src/shared/types';
+import type { BoothSession, Participant } from '../src/shared/types.js';
 import {
   buildLeadSequence,
   createDefaultStripSettings,
@@ -9,12 +9,12 @@ import {
   normalizeEmoteStyle,
   validateParticipantId,
   validateParticipantName,
-} from '../src/utils/sessionLogic';
-import { generateToken, hashToken } from './_lib/auth';
-import { ApiError } from './_lib/errors';
-import { getJsonBody, handleError, methodNotAllowed } from './_lib/http';
-import { buildView, generateUniqueSessionCode } from './_lib/session';
-import { getStore, type SessionDoc } from './_lib/store';
+} from '../src/utils/sessionLogic.js';
+import { generateToken, hashToken } from './_lib/auth.js';
+import { ApiError } from './_lib/errors.js';
+import { getJsonBody, handleError, methodNotAllowed } from './_lib/http.js';
+import { buildView, generateUniqueSessionCode } from './_lib/session.js';
+import { getStore, type SessionDoc } from './_lib/store.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   try {

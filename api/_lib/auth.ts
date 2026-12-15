@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { ParticipantRole } from '../../src/shared/types';
-import type { SessionSecrets } from './store';
+import type { ParticipantRole } from '../../src/shared/types.js';
+import type { SessionSecrets } from './store.js';
 
 export function generateToken(): string {
   return randomBytes(32).toString('base64url');

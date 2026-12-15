@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Redis } from '@upstash/redis';
-import type { BoothSession, ReactionBurst } from '../../src/shared/types';
-import { ApiError } from './errors';
+import type { BoothSession, ReactionBurst } from '../../src/shared/types.js';
+import { ApiError } from './errors.js';
 
 export interface SessionSecrets {
   A?: string;

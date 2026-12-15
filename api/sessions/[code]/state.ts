@@ -1,15 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { normalizeSessionCode } from '../../../src/utils/sessionLogic';
-import { roleFromToken } from '../../_lib/auth';
-import { ApiError } from '../../_lib/errors';
+import { normalizeSessionCode } from '../../../src/utils/sessionLogic.js';
+import { roleFromToken } from '../../_lib/auth.js';
+import { ApiError } from '../../_lib/errors.js';
 import {
   getBearerToken,
   getQueryValue,
   handleError,
   methodNotAllowed,
-} from '../../_lib/http';
-import { buildView, pruneReactions } from '../../_lib/session';
-import { getStore } from '../../_lib/store';
+} from '../../_lib/http.js';
+import { buildView, pruneReactions } from '../../_lib/session.js';
+import { getStore } from '../../_lib/store.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   try {
