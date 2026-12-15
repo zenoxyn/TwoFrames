@@ -906,7 +906,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       {/* Mobile (<lg): full-viewport editor shell — the page itself does not
           scroll. App header heights (73px base / 89px sm / 65px md) are
           subtracted so preview + bottom panel exactly fill the screen. */}
-      <div className="mb-3 sm:mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="mb-2 sm:mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="hidden sm:block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9B5E73]">
             Collectible Photo Strip · Live Co-Design
@@ -932,7 +932,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   : 'Download PNG'
             }
             onClick={() => handleDownload('png')}
-            className="btn-cute min-h-11 min-w-0 flex-1 sm:w-auto sm:flex-none px-3 sm:px-5 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] disabled:opacity-65 disabled:cursor-wait text-[#FCF8F4] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(63,46,54,0.45)]"
+            className="btn-cute min-h-9 sm:min-h-11 min-w-0 flex-1 sm:w-auto sm:flex-none px-2.5 sm:px-5 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] disabled:opacity-65 disabled:cursor-wait text-[#FCF8F4] text-[11px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(63,46,54,0.45)]"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span className="truncate">{exportingFormat === 'png' ? 'Saving PNG...' : 'Download PNG'}</span>
@@ -948,7 +948,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   : 'Download JPEG'
             }
             onClick={() => handleDownload('jpeg')}
-            className="btn-cute min-h-11 min-w-0 flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-full bg-white hover:bg-[#FDF7F9] disabled:opacity-65 disabled:cursor-wait border border-[#E6D5DC] text-[#3F2E36] text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="btn-cute min-h-9 sm:min-h-11 min-w-0 flex-1 sm:flex-none px-2.5 sm:px-5 py-2.5 rounded-full bg-white hover:bg-[#FDF7F9] disabled:opacity-65 disabled:cursor-wait border border-[#E6D5DC] text-[#3F2E36] text-[11px] sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span className="truncate">{exportingFormat === 'jpeg' ? 'Saving JPEG...' : 'Download JPEG'}</span>
@@ -970,9 +970,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
           sticks inside that panel. Desktop lg restores the two-column grid. */}
       <div className="flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-8 items-stretch lg:items-start flex-1 min-h-0">
         {/* Left: Live Collectible Strip Preview with Minimalist Booth Print Slot Reveal */}
-        <section className="lg:col-span-6 flex-1 min-h-0 bg-white/80 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-2.5 sm:p-8 flex flex-col items-center justify-center shadow-[0_18px_40px_-28px_rgba(63,46,54,0.16)]">
+        <section className="lg:col-span-6 flex-1 min-h-0 bg-white/80 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-2.5 sm:p-8 flex flex-col items-center justify-center shadow-[0_18px_40px_-28px_rgba(63,46,54,0.16)] max-lg:border-transparent max-lg:bg-transparent max-lg:shadow-none">
           {/* Sleek Booth Dispenser Slot Bar */}
-          <div className="w-full max-w-[340px] mb-3.5 flex items-center justify-between gap-2 px-3 py-1 sm:px-4 sm:py-2 rounded-full bg-[#3F2E36] text-[#FCF8F4] shadow-sm">
+          <div className="w-full max-w-[340px] mb-3.5 flex items-center justify-between gap-2 px-3 py-0.5 sm:px-4 sm:py-2 rounded-full bg-[#3F2E36] text-[#FCF8F4] shadow-sm">
             <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium">
               <Printer className="w-3.5 h-3.5 text-[#FF8FAB]" />
               <span>Photo Dispenser ♡</span>
@@ -983,7 +983,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 setPrintAnimKey((k) => k + 1);
                 playPrintRevealChime();
               }}
-              className="min-h-10 sm:min-h-11 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap inline-flex items-center"
+              className="min-h-8 sm:min-h-11 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap inline-flex items-center"
             >
               Replay Print
             </button>
@@ -1104,7 +1104,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
         </section>
 
         {/* Right: Customization Controls & Retake Drawer */}
-        <section className="lg:col-span-6 space-y-3 sm:space-y-6 max-lg:h-[38dvh] max-lg:overflow-y-auto max-lg:overscroll-contain">
+        <section className="lg:col-span-6 space-y-3 sm:space-y-6 max-lg:h-[30dvh] max-lg:overflow-y-auto max-lg:overscroll-contain">
           <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-3 sm:p-6 space-y-3 sm:space-y-6 shadow-[0_16px_38px_-26px_rgba(63,46,54,0.16)]">
             {/* Section Tabs (sticky inside the mobile panel's own scroll) */}
             <div
@@ -1122,7 +1122,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     : 'text-[#7D636F] hover:text-[#3F2E36]'
                 }`}
               >
-                <LayoutGrid className="hidden sm:inline w-4 h-4 shrink-0" />
+                <LayoutGrid className="w-4 h-4 shrink-0" />
                 <span className="truncate min-w-0">Layout</span>
               </button>
               <button
@@ -1135,8 +1135,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     : 'text-[#7D636F] hover:text-[#3F2E36]'
                 }`}
               >
-                <Palette className="hidden sm:inline w-4 h-4 shrink-0" />
-                <span className="truncate min-w-0">Filter &amp; Paper</span>
+                <Palette className="w-4 h-4 shrink-0" />
+                <span className="truncate min-w-0 sm:hidden">Filter</span>
+                <span className="hidden truncate min-w-0 sm:inline">Filter &amp; Paper</span>
               </button>
               <button
                 type="button"
@@ -1148,8 +1149,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     : 'text-[#7D636F] hover:text-[#3F2E36]'
                 }`}
               >
-                <Sparkles className="hidden sm:inline w-4 h-4 shrink-0" />
-                <span className="truncate min-w-0">Stickers &amp; Text</span>
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span className="truncate min-w-0 sm:hidden">Stickers</span>
+                <span className="hidden truncate min-w-0 sm:inline">Stickers &amp; Text</span>
               </button>
             </div>
 
