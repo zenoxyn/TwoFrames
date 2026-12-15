@@ -84,7 +84,8 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
             onClick={() => void handleTap(item.kind)}
             disabled={!socketReady}
             aria-label={`Send ${item.label} reaction`}
-            className="btn-cute group min-h-10 sm:min-h-11 px-2.5 sm:px-3 rounded-full bg-[#FCF8F4] hover:bg-[#FFF0F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+            title={item.label}
+            className="btn-cute group h-9 min-h-9 w-9 justify-center px-0 sm:h-auto sm:min-h-11 sm:w-auto sm:px-3 rounded-full bg-[#FCF8F4] hover:bg-[#FFF0F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span
               key={isPopping ? poppingButton.tick : 'idle'}
@@ -94,7 +95,7 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
             >
               <CuteEmote id={item.kind} styleMode={emoteStyle} size={21} />
             </span>
-            <span>{item.label}</span>
+            <span className="hidden sm:inline">{item.label}</span>
           </button>
         );
       })}

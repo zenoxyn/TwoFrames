@@ -1092,7 +1092,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
             </div>
           )}
           {settings.stickers.length > 0 && (
-            <p className="text-xs font-medium text-[#7D636F] mt-4">
+            <p className="text-[11px] sm:text-xs font-medium text-[#7D636F] mt-2 sm:mt-4">
               Pick a sticker template or drag any sticker smoothly on your strip ♡
             </p>
           )}
