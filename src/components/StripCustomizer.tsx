@@ -1392,7 +1392,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       scheduleHeaderCommit();
                     }}
                     placeholder={`${nameA} ♡ ${nameB}`}
-                    className="min-h-10 sm:min-h-11 w-full px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-base sm:text-sm font-medium leading-snug text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
+                    className="min-h-10 sm:min-h-11 w-full px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-sm font-medium leading-snug text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
                   />
                   <div className="mt-2.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0 sm:overflow-visible">
                     {HEADER_PRESETS.map((sample) => (
@@ -1434,7 +1434,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       scheduleCaptionCommit();
                     }}
                     placeholder="Write a sweet memory..."
-                    className="min-h-10 sm:min-h-11 w-full px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-base sm:text-sm font-medium leading-snug text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
+                    className="min-h-10 sm:min-h-11 w-full px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-sm font-medium leading-snug text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
                   />
                   {/* Quick Caption Suggestions */}
                   <div className="mt-2.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0 sm:overflow-visible">
