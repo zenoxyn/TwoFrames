@@ -8,7 +8,7 @@ interface AvatarBadgeProps {
   avatarIcon?: AvatarIconId;
   emoteStyle?: EmoteStyle;
   name?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 export const AvatarBadge: React.FC<AvatarBadgeProps> = ({
@@ -22,13 +22,15 @@ export const AvatarBadge: React.FC<AvatarBadgeProps> = ({
   const initial = name?.trim() ? name.trim()[0].toUpperCase() : '♡';
 
   const dimensions =
-    size === 'sm'
-      ? 'w-9 h-9 text-sm'
-      : size === 'lg'
-        ? 'w-20 h-20 text-3xl'
-        : 'w-12 h-12 text-lg';
+    size === 'xs'
+      ? 'w-10 h-10 text-base'
+      : size === 'sm'
+        ? 'w-9 h-9 text-sm'
+        : size === 'lg'
+          ? 'w-20 h-20 text-3xl'
+          : 'w-12 h-12 text-lg';
 
-  const iconPx = size === 'sm' ? 24 : size === 'lg' ? 54 : 32;
+  const iconPx = size === 'xs' || size === 'sm' ? 24 : size === 'lg' ? 54 : 32;
 
   return (
     <div

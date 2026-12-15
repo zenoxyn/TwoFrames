@@ -10,7 +10,7 @@ export const CuteToast: React.FC<CuteToastProps> = ({ message }) => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-20 right-4 sm:top-auto sm:bottom-5 sm:right-5 z-50 pointer-events-none max-w-[calc(100vw-2rem)]"
+      className="fixed top-14 left-4 right-4 sm:top-auto sm:bottom-5 sm:left-auto sm:right-5 z-50 pointer-events-none max-w-[calc(100vw-2rem)]"
     >
       {message && (
         <div className="animate-toast-in max-w-full bg-white/95 backdrop-blur-sm border border-[#F4CED9] text-[#3F2E36] px-4 py-2.5 rounded-2xl sm:rounded-full shadow-[0_12px_28px_-14px_rgba(63,46,54,0.22)] flex items-center gap-2 text-xs sm:text-sm font-semibold">

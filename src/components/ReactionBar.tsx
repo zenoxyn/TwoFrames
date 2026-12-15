@@ -69,10 +69,10 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
       role="group"
       aria-label="Send cute live reaction"
       className={`inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 ${
-        compact ? '' : 'bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-full px-2.5 py-1 sm:px-3.5 sm:py-1.5 shadow-[0_8px_22px_-18px_rgba(63,46,54,0.14)]'
+        compact ? '' : 'sm:bg-white/95 sm:border sm:border-[#EDE0E4] sm:rounded-full sm:px-3.5 sm:py-1.5 sm:shadow-[0_8px_22px_-18px_rgba(63,46,54,0.14)]'
       }`}
     >
-      <span className="text-[11px] sm:text-xs font-medium text-[#755668] px-1 whitespace-nowrap">
+      <span className="hidden sm:inline text-[11px] sm:text-xs font-medium text-[#755668] px-1 whitespace-nowrap">
         Send love:
       </span>
       {REACTION_OPTIONS.map((item) => {

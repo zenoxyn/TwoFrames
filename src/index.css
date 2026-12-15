@@ -17,6 +17,7 @@
 
 @layer base {
   html {
+    -webkit-text-size-adjust: 100%;
     font-family: var(--font-sans);
     background-color: #FCF8F4;
     background-image: radial-gradient(rgba(168, 128, 144, 0.14) 1px, transparent 1px);
@@ -41,6 +42,22 @@
   [tabindex="-1"]:focus {
     outline: none;
   }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Cute subtle micro-interactions (compositor-only: transform & opacity) */

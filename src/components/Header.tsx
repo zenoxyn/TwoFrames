@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="w-full border-b border-[#EDE0E4] bg-[#FCF8F4]/95 sticky top-0 z-30">
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-11 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-display text-[15px] sm:text-2xl font-semibold tracking-tight text-[#3F2E36] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+          className="font-display text-sm sm:text-2xl font-semibold tracking-tight text-[#3F2E36] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
         >
           <span>TwoFrames</span>
           <span aria-hidden="true" className="text-[#E97897] font-normal">
@@ -139,7 +139,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-pressed={!soundMuted}
             aria-label={soundMuted ? 'Unmute photobooth sounds' : 'Mute photobooth sounds'}
             title={soundMuted ? 'Sound Off (tap to enable)' : 'Sound On (tap to mute)'}
-            className={`h-10 w-10 sm:min-h-11 sm:min-w-11 inline-flex items-center justify-center p-2 rounded-full border transition-colors cursor-pointer ${
+            className={`h-9 w-9 sm:min-h-11 sm:min-w-11 inline-flex items-center justify-center p-2 rounded-full border transition-colors cursor-pointer ${
               soundMuted
                 ? 'border-transparent text-[#755668] hover:text-[#3F2E36] hover:bg-white'
                 : 'border-[#EDE0E4] text-[#3F2E36] bg-white hover:border-[#F494AE]'
@@ -154,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={onCopyInvite}
                 aria-label={copiedInvite ? 'Invite copied' : 'Copy invite link'}
-                className="btn-cute h-10 sm:min-h-11 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#3F2E36] bg-white border border-[#E6D5DC] hover:border-[#F494AE] hover:bg-[#FFF5F8] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+                className="btn-cute h-9 w-9 px-0 sm:h-auto sm:w-auto sm:min-h-11 inline-flex items-center justify-center gap-1.5 sm:gap-2 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#3F2E36] bg-white border border-[#E6D5DC] hover:border-[#F494AE] hover:bg-[#FFF5F8] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {copiedInvite ? (
                   <>
@@ -175,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
                   aria-label="Leave photobooth session"
                   aria-expanded={showLeaveConfirm}
                   aria-haspopup="dialog"
-                  className="h-10 w-10 sm:min-h-11 sm:min-w-11 inline-flex items-center justify-center p-2 text-[#705963] hover:text-[#3F2E36] hover:bg-white rounded-full transition-colors cursor-pointer"
+                  className="h-9 w-9 sm:min-h-11 sm:min-w-11 inline-flex items-center justify-center p-2 text-[#705963] hover:text-[#3F2E36] hover:bg-white rounded-full transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -224,7 +224,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => onJumpToSection?.('create')}
-              className="btn-cute h-11 inline-flex items-center sm:h-auto px-3 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-[#FCF8F4] bg-[#3F2E36] hover:bg-[#543E48] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+              className="btn-cute h-9 inline-flex items-center sm:h-auto px-3 sm:px-5 py-2 text-[11px] sm:text-sm font-semibold text-[#FCF8F4] bg-[#3F2E36] hover:bg-[#543E48] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
             >
               Create a Session
             </button>
@@ -234,13 +234,13 @@ export const Header: React.FC<HeaderProps> = ({
       {session && (
         <nav
           aria-label="Session progress"
-          className="md:hidden border-t border-[#EDE0E4] px-4 py-1 flex items-center justify-center gap-2 text-[10px] font-semibold text-[#755668]"
+          className="md:hidden border-t border-[#EDE0E4] px-3 py-1 flex items-center justify-center gap-2 text-[9px] sm:text-[10px] font-semibold text-[#755668]"
         >
           <span className="inline-flex items-center gap-1.5" aria-hidden="true">
             {mobileSteps.map((step, idx) => (
               <span
                 key={step.id}
-                className={`w-4 h-4 rounded-full inline-flex items-center justify-center text-[9px] ${
+                className={`w-3.5 h-3.5 rounded-full inline-flex items-center justify-center text-[8px] ${
                   session.phase === step.id
                     ? 'bg-[#3F2E36] text-[#FCF8F4]'
                     : 'bg-white border border-[#EDE0E4] text-[#755668]'
