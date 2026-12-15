@@ -216,61 +216,25 @@
   animation: reactionBtnJelly 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Realistic dispense: the strip emerges downward out of the slot above it
-   (clip-path reveal from the top edge) with a slight overshoot near 80% as
-   the paper lands. No perspective/rotateX: tilting the large canvas forced
-   a repaint every frame and read as jank on mobile. */
+/* Realistic dispense: the strip slides downward out of the slot above it.
+   The wrapper is overflow-hidden, so translateY(-100% -> 0) reveals exactly
+   the emerging portion. Transform-only animation runs on the compositor
+   (no per-frame repaint of the large canvas, unlike clip-path), and the
+   single easing segment has no velocity hitches at intermediate stops.
+   The bottom-edge shadow is anchored inside the strip itself, so it is
+   physically attached to the paper's leading edge by construction. */
 @keyframes stripPrintDispense {
-  0% {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-1.2%);
+  from {
+    transform: translateY(-100%);
   }
-  60% {
-    clip-path: inset(0 0 38% 0);
-    transform: translateY(-0.4%);
-  }
-  80% {
-    clip-path: inset(0 0 12% 0);
-    transform: translateY(0.3%);
-  }
-  100% {
-    clip-path: inset(0 0 0% 0);
+  to {
     transform: translateY(0);
   }
 }
 
 .animate-strip-print {
-  will-change: clip-path, transform;
-  animation: stripPrintDispense 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-}
-
-/* Leading-edge shadow that travels down with the emerging strip edge and
-   fades out as the strip lands. Element is h-10 and lives INSIDE the clipped
-   container, so it inherits the strip's transform. Its stops mirror the
-   clip reveal stops exactly (0% visible -> 62% -> 88% -> 100%) with the same
-   easing, so the band's bottom edge tracks the reveal edge at every moment
-   instead of drifting ahead of/behind the photo frame. */
-@keyframes stripPrintLeadingShadow {
-  0% {
-    top: -2.5rem;
-    opacity: 1;
-  }
-  60% {
-    top: calc(62% - 2.5rem);
-    opacity: 1;
-  }
-  80% {
-    top: calc(88% - 2.5rem);
-    opacity: 1;
-  }
-  100% {
-    top: calc(100% - 2.5rem);
-    opacity: 0;
-  }
-}
-
-.animate-strip-print-leading {
-  animation: stripPrintLeadingShadow 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform;
+  animation: stripPrintDispense 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .btn-cute {
@@ -309,13 +273,8 @@
   .animate-reaction-pop,
   .animate-reaction-spark,
   .animate-reaction-jelly,
-  .animate-strip-print,
-  .animate-strip-print-leading {
+  .animate-strip-print {
     animation: none !important;
-  }
-  /* Without the animation the leading band would sit parked above the strip */
-  .animate-strip-print-leading {
-    display: none !important;
   }
   .btn-cute:hover:not(:disabled),
   .btn-cute:active:not(:disabled) {

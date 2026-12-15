@@ -1014,10 +1014,12 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 rounded-t-xl bg-gradient-to-b from-black/25 to-transparent sm:rounded-t-2xl"
               />
+              {/* Bottom-edge shadow anchored to the strip's own bottom edge:
+                  it translates/clips with the strip by construction, so it can
+                  never detach from the frame. */}
               <div
-                key={`leading-${printAnimKey}`}
                 aria-hidden="true"
-                className="animate-strip-print-leading pointer-events-none absolute inset-x-0 top-[-2.5rem] z-10 h-10 bg-gradient-to-b from-transparent to-black/20"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-10 rounded-b-xl bg-gradient-to-t from-black/20 to-transparent sm:rounded-b-2xl"
               />
               {/* Lightweight GPU-composited drag handles */}
               {displayStickers.map((sticker) => {
