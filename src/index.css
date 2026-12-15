@@ -234,7 +234,8 @@
 
 .animate-strip-print {
   will-change: transform;
-  animation: stripPrintDispense 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  /* Constant-speed feed, no ease-in/out (per user request: "normal aja") */
+  animation: stripPrintDispense 1.6s linear forwards;
 }
 
 .btn-cute {
