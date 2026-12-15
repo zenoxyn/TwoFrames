@@ -645,19 +645,30 @@ const STRIP_FONT_SPECS: string[] = [
   '600 12px "JetBrains Mono"',
 ];
 
+/**
+ * Cached fonts-ready promise: the same font specs are requested on every
+ * render, so only the first call pays the document.fonts.load cost;
+ * subsequent renders await the already-resolved promise.
+ */
+let stripFontsPromise: Promise<void> | null = null;
+
 export async function ensureStripFontsLoaded(): Promise<void> {
   if (typeof document === 'undefined') return;
+  if (stripFontsPromise) return stripFontsPromise;
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (!fonts || typeof fonts.load !== 'function') return;
-  try {
-    await Promise.all(
-      STRIP_FONT_SPECS.map((spec) =>
-        Promise.resolve(fonts.load(spec)).catch(() => [] as FontFace[])
-      )
-    );
-  } catch {
-    // Font loading is best-effort: canvas falls back to generic families.
-  }
+  stripFontsPromise = (async () => {
+    try {
+      await Promise.all(
+        STRIP_FONT_SPECS.map((spec) =>
+          Promise.resolve(fonts.load(spec)).catch(() => [] as FontFace[])
+        )
+      );
+    } catch {
+      // Font loading is best-effort: canvas falls back to generic families.
+    }
+  })();
+  return stripFontsPromise;
 }
 
 export type FallbackFilterKind = 'bw' | 'sepia' | 'none';
@@ -1032,7 +1043,7 @@ export async function renderBasePhotoStripToCanvas(
     settings: StripSettings;
     participantNames: { A: string; B: string };
     sessionDate?: number;
-    /** Render scale (default 2 for export; preview callers pass ~1-1.5). */
+    /** Render scale (default 2 for export; preview callers pass ~1-1.25). */
     scale?: number;
   }
 ): Promise<StripGeometry> {

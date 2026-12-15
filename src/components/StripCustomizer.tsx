@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Download,
@@ -16,6 +16,7 @@ import type {
   FrameTheme,
   ParticipantRole,
   PhotoFilter,
+  ReactionKind,
   StickerKind,
   StickerPlacement,
   StripLayout,
@@ -41,6 +42,7 @@ import {
   THEME_PALETTES,
 } from '../utils/stripRenderer';
 import { playPrintRevealChime } from '../utils/soundEffects';
+import { ReactionBar } from './ReactionBar';
 import { StickerGraphic } from './StickerGraphic';
 
 interface StripCustomizerProps {
@@ -49,6 +51,8 @@ interface StripCustomizerProps {
   onUpdateSettings: (settings: StripSettings) => void;
   onRequestRetake: (frameIndex: number) => void;
   onShowToast?: (message: string) => void;
+  /** Optional live-emote sender; rendered only when provided (App owns wiring). */
+  onSendReaction?: (kind: ReactionKind) => boolean | Promise<boolean> | void;
 }
 
 const LAYOUT_OPTIONS: { id: StripLayout; label: string; detail: string }[] = [
@@ -110,12 +114,39 @@ function geometryKey(geometry: StripGeometry): string {
   return `${geometry.width}x${geometry.height}x${geometry.frames.length}`;
 }
 
+/**
+ * Canonical key of the FULL settings object (fixed field order, so key order
+ * in server-parsed objects cannot affect equality). Used for local/server
+ * echo suppression and the debounced-commit no-op guard.
+ */
+function settingsSyncKey(settings: StripSettings): string {
+  return JSON.stringify({
+    layout: settings.layout,
+    filter: settings.filter,
+    theme: settings.theme,
+    pattern: settings.pattern ?? 'solid',
+    headerTitle: settings.headerTitle ?? '',
+    caption: settings.caption ?? '',
+    showDateStamp: settings.showDateStamp,
+    showFrameLabels: settings.showFrameLabels,
+    stickers: settings.stickers.map((s) => ({
+      id: s.id,
+      kind: s.kind,
+      x: s.x,
+      y: s.y,
+      scale: s.scale,
+      rotation: s.rotation,
+    })),
+  });
+}
+
 export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   session,
   yourRole,
   onUpdateSettings,
   onRequestRetake,
   onShowToast,
+  onSendReaction,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -133,16 +164,30 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   } | null>(null);
 
   // Latest-value refs for async completions / timers (avoid stale closures).
+  // settingsRef always points at the latest LOCAL settings (see localSettings
+  // state below); every existing ref/effect consumer keeps working unchanged.
   const settingsRef = useRef(session.stripSettings);
   const onUpdateSettingsRef = useRef(onUpdateSettings);
   const onShowToastRef = useRef(onShowToast);
   const renderGenerationRef = useRef(0);
   const lastRenderPromiseRef = useRef<Promise<StripGeometry | null> | null>(null);
   const renderedSettingsKeyRef = useRef<string | null>(null);
+  const renderedBaseSettingsKeyRef = useRef<string | null>(null);
+  const renderScheduleTimerRef = useRef<number | null>(null);
   const renderErrorRef = useRef<string | null>(null);
+  const draggingStickerIdRef = useRef<string | null>(null);
+  // Debounced server-commit bookkeeping (local UI updates instantly; the
+  // server POST is trailing-debounced ~400ms to coalesce click bursts).
+  const serverCommitTimerRef = useRef<number | null>(null);
+  const pendingServerSettingsRef = useRef<StripSettings | null>(null);
+  const lastSentSettingsKeyRef = useRef<string | null>(null);
+  const localSettingsSessionCodeRef = useRef(session.code);
+  // Preview backing-store scale: capped at 1.25 (was min(1.5, dpr)) — cuts
+  // preview canvas pixels ~30% on retina vs 1.5 while staying acceptably
+  // sharp at CSS display sizes here. Export path stays at EXPORT_SCALE (2).
   const previewScaleRef = useRef<number>(
     typeof window !== 'undefined'
-      ? Math.min(1.5, Math.max(1, window.devicePixelRatio || 1))
+      ? Math.min(1.25, Math.max(1, window.devicePixelRatio || 1))
       : 1
   );
   const prevSessionCodeRef = useRef(session.code);
@@ -156,6 +201,10 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   const [renderPending, setRenderPending] = useState(false);
   const [renderError, setRenderErrorState] = useState<string | null>(null);
   const [previewGeometry, setPreviewGeometry] = useState<StripGeometry | null>(null);
+  // Local mirror of session.stripSettings: updatePartial edits this instantly
+  // (UI never waits for the server); the prop only overwrites it on a genuine
+  // remote change (echo suppression via settingsSyncKey — see sync effect).
+  const [localSettings, setLocalSettings] = useState<StripSettings>(session.stripSettings);
 
   // --- Local text drafts (commit onBlur + ~400ms debounce) ---
   const [headerDraft, setHeaderDraft] = useState(session.stripSettings.headerTitle ?? '');
@@ -178,7 +227,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   const positionPreviewRef = useRef(positionPreview);
   const stickerTimerRef = useRef<number | null>(null);
 
-  const settings = session.stripSettings;
+  const settings = localSettings;
   settingsRef.current = settings;
   onUpdateSettingsRef.current = onUpdateSettings;
   onShowToastRef.current = onShowToast;
@@ -208,6 +257,58 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   );
   const displayStickersRef = useRef(displayStickers);
   displayStickersRef.current = displayStickers;
+  draggingStickerIdRef.current = draggingStickerId;
+
+  /**
+   * Single synchronous compose step used by BOTH the base-render completion
+   * and the sticker layer effect. The canvas backing store is resized
+   * imperatively here (geometry * previewScale) and painted in the SAME
+   * synchronous block, so the canvas is never presented between a resize
+   * (which clears the bitmap) and the draw — no blank/white frame can render.
+   * Reads only refs, so it is stable (useCallback []) and never stale.
+   */
+  const composeNow = useCallback((geometry: StripGeometry): boolean => {
+    const canvas = canvasRef.current;
+    const baseCanvas = baseCanvasRef.current;
+    if (!canvas || !baseCanvas) return false;
+    const targetWidth = Math.round(geometry.width * previewScaleRef.current);
+    const targetHeight = Math.round(geometry.height * previewScaleRef.current);
+    if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+    }
+    return composeStripWithStickers(
+      canvas,
+      baseCanvas,
+      geometry,
+      displayStickersRef.current,
+      THEME_PALETTES[settingsRef.current.theme].accent,
+      draggingStickerIdRef.current
+    );
+  }, []);
+
+  /** Flush any pending debounced server commit immediately (idempotent). */
+  const flushPendingServerCommit = () => {
+    if (serverCommitTimerRef.current !== null) {
+      window.clearTimeout(serverCommitTimerRef.current);
+      serverCommitTimerRef.current = null;
+    }
+    const pending = pendingServerSettingsRef.current;
+    pendingServerSettingsRef.current = null;
+    if (!pending) return;
+    const key = settingsSyncKey(pending);
+    if (key === lastSentSettingsKeyRef.current) return;
+    lastSentSettingsKeyRef.current = key;
+    onUpdateSettingsRef.current(pending);
+  };
+
+  /** Trailing-debounce the server commit ~400ms, coalescing click bursts. */
+  const scheduleServerCommit = () => {
+    if (serverCommitTimerRef.current !== null) {
+      window.clearTimeout(serverCommitTimerRef.current);
+    }
+    serverCommitTimerRef.current = window.setTimeout(flushPendingServerCommit, 400);
+  };
 
   const setRenderError = (message: string | null) => {
     renderErrorRef.current = message;
@@ -224,6 +325,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       prevSessionCodeRef.current = session.code;
       clearLoadedImageCache();
       renderedSettingsKeyRef.current = null;
+      renderedBaseSettingsKeyRef.current = null;
     }
   }, [session.code]);
 
@@ -233,8 +335,42 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       if (headerTimerRef.current !== null) window.clearTimeout(headerTimerRef.current);
       if (captionTimerRef.current !== null) window.clearTimeout(captionTimerRef.current);
       if (stickerTimerRef.current !== null) window.clearTimeout(stickerTimerRef.current);
+      // Flush any pending debounced settings commit so the last burst of
+      // clicks/drags is not lost when leaving this screen.
+      flushPendingServerCommit();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Sync LOCAL settings FROM the session prop — only on a genuine remote
+  // change: the prop key must differ from BOTH the current local key AND the
+  // last-sent key. A prop equal to last-sent is the server echoing our own
+  // debounced commit; adopting it would clobber newer local edits made while
+  // the echo was in flight, so it is ignored (the pending local commit that
+  // follows will be sent on its own timer). A prop equal to local is a no-op.
+  useEffect(() => {
+    const propSettings = session.stripSettings;
+    const propKey = settingsSyncKey(propSettings);
+    const sessionChanged = localSettingsSessionCodeRef.current !== session.code;
+    if (sessionChanged) {
+      localSettingsSessionCodeRef.current = session.code;
+    }
+    if (!sessionChanged) {
+      const localKey = settingsSyncKey(settingsRef.current);
+      if (propKey === localKey || propKey === lastSentSettingsKeyRef.current) return;
+    }
+    // Genuine remote (or new-session) settings win over any unsent local
+    // commit (<400ms old): drop the pending timer/snapshot so it cannot
+    // flush stale local state over the remote values afterwards.
+    if (serverCommitTimerRef.current !== null) {
+      window.clearTimeout(serverCommitTimerRef.current);
+      serverCommitTimerRef.current = null;
+    }
+    pendingServerSettingsRef.current = null;
+    if (sessionChanged) lastSentSettingsKeyRef.current = null;
+    settingsRef.current = propSettings;
+    setLocalSettings(propSettings);
+  }, [session.stripSettings, session.code]);
 
   // Sync text drafts from external settings only when not focused/dirty (never overwrite typing).
   useEffect(() => {
@@ -253,6 +389,10 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   }, [settings.caption]);
 
   // Base strip render (photos, filters, borders, caption, date). Excludes stickers for zero-lag drag.
+  // Coalesced: each change (re)schedules a trailing ~100ms timer instead of
+  // starting a render immediately, so a burst of rapid clicks only renders
+  // the final state. The OLD bitmap stays on screen throughout (the visible
+  // canvas is never cleared at render start); composeNow swaps it atomically.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -260,66 +400,88 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
       baseCanvasRef.current = document.createElement('canvas');
     }
     const baseCanvas = baseCanvasRef.current;
-    const generation = ++renderGenerationRef.current;
-    const snapshotSettings = settingsRef.current;
-    const snapshotKey = baseSettingsKey(snapshotSettings, session.frames, {
+
+    // Skip scheduling entirely when the base-relevant snapshot is unchanged
+    // since the last successful render (e.g. a burst that reverted in 100ms).
+    const scheduledKey = baseSettingsKey(settingsRef.current, session.frames, {
       A: nameA,
       B: nameB,
     }, session.createdAt);
-    let rafId = 0;
+    if (renderedBaseSettingsKeyRef.current === scheduledKey && geometryRef.current) {
+      setRenderPending(false);
+      return;
+    }
+
+    const generation = ++renderGenerationRef.current;
     setRenderPending(true);
     if (renderErrorRef.current) setRenderError(null);
+    if (renderScheduleTimerRef.current !== null) {
+      window.clearTimeout(renderScheduleTimerRef.current);
+      renderScheduleTimerRef.current = null;
+    }
 
-    const promise: Promise<StripGeometry | null> = (async () => {
-      await new Promise<void>((resolve) => {
-        rafId = window.requestAnimationFrame(() => resolve());
-      });
-      if (generation !== renderGenerationRef.current) return null;
-      return renderBasePhotoStripToCanvas(baseCanvas, {
-        frames: session.frames,
-        settings: snapshotSettings,
-        participantNames: { A: nameA, B: nameB },
-        sessionDate: session.createdAt,
-        scale: previewScaleRef.current,
-      });
-    })();
-    lastRenderPromiseRef.current = promise;
-
-    promise
-      .then((geometry) => {
-        if (generation !== renderGenerationRef.current) return;
+    renderScheduleTimerRef.current = window.setTimeout(() => {
+      renderScheduleTimerRef.current = null;
+      if (generation !== renderGenerationRef.current) return;
+      // Snapshot the LATEST settings at fire time, not at schedule time.
+      const snapshotSettings = settingsRef.current;
+      const snapshotKey = baseSettingsKey(snapshotSettings, session.frames, {
+        A: nameA,
+        B: nameB,
+      }, session.createdAt);
+      if (renderedBaseSettingsKeyRef.current === snapshotKey && geometryRef.current) {
         setRenderPending(false);
-        if (!geometry) return;
-        geometryRef.current = geometry;
-        setPreviewGeometry(geometry);
-        renderedSettingsKeyRef.current = `${snapshotKey}|${geometryKey(geometry)}`;
-        // Compose with LATEST stickers/theme from refs: sticker-only changes since
-        // this render started must not be overwritten by stale closure stickers.
-        const latestSettings = settingsRef.current;
-        const composed = composeStripWithStickers(
-          canvas,
-          baseCanvas,
-          geometry,
-          displayStickersRef.current,
-          THEME_PALETTES[latestSettings.theme].accent,
-          draggingStickerId
-        );
-        if (!composed) {
+        return;
+      }
+
+      const promise: Promise<StripGeometry | null> = (async () => {
+        await new Promise<void>((resolve) => {
+          window.requestAnimationFrame(() => resolve());
+        });
+        if (generation !== renderGenerationRef.current) return null;
+        return renderBasePhotoStripToCanvas(baseCanvas, {
+          frames: session.frames,
+          settings: snapshotSettings,
+          participantNames: { A: nameA, B: nameB },
+          sessionDate: session.createdAt,
+          scale: previewScaleRef.current,
+        });
+      })();
+      lastRenderPromiseRef.current = promise;
+
+      promise
+        .then((geometry) => {
+          if (generation !== renderGenerationRef.current) return;
+          setRenderPending(false);
+          if (!geometry) return;
+          geometryRef.current = geometry;
+          setPreviewGeometry(geometry);
+          renderedSettingsKeyRef.current = `${snapshotKey}|${geometryKey(geometry)}`;
+          renderedBaseSettingsKeyRef.current = snapshotKey;
+          // Synchronous resize+compose: canvas never shows the cleared
+          // bitmap. composeNow reads latest stickers/theme/drag from refs,
+          // so sticker-only changes since this render started are preserved.
+          const composed = composeNow(geometry);
+          if (!composed) {
+            const message = 'Could not render your photo strip. Please try again.';
+            setRenderError(message);
+            onShowToastRef.current?.(message);
+          }
+        })
+        .catch(() => {
+          if (generation !== renderGenerationRef.current) return;
+          setRenderPending(false);
           const message = 'Could not render your photo strip. Please try again.';
           setRenderError(message);
           onShowToastRef.current?.(message);
-        }
-      })
-      .catch(() => {
-        if (generation !== renderGenerationRef.current) return;
-        setRenderPending(false);
-        const message = 'Could not render your photo strip. Please try again.';
-        setRenderError(message);
-        onShowToastRef.current?.(message);
-      });
+        });
+    }, 100);
 
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (renderScheduleTimerRef.current !== null) {
+        window.clearTimeout(renderScheduleTimerRef.current);
+        renderScheduleTimerRef.current = null;
+      }
       if (generation === renderGenerationRef.current) {
         renderGenerationRef.current += 1;
       }
@@ -340,22 +502,15 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
     session.createdAt,
   ]);
 
-  // Synchronous <1ms sticker composite layer (uses local preview tweaks for instant visuals)
+  // Synchronous <1ms sticker composite layer (uses local preview tweaks for instant visuals).
+  // previewGeometry identity is a dep so a geometry change recomposes right
+  // after the base render swaps in new dimensions.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const baseCanvas = baseCanvasRef.current;
-    const geometry = geometryRef.current;
-    if (!canvas || !baseCanvas || !geometry) return;
+    const geometry = geometryRef.current ?? previewGeometry;
+    if (!canvasRef.current || !baseCanvasRef.current || !geometry) return;
 
-    composeStripWithStickers(
-      canvas,
-      baseCanvas,
-      geometry,
-      displayStickers,
-      palette.accent,
-      draggingStickerId
-    );
-  }, [displayStickers, palette.accent, draggingStickerId, printAnimKey]);
+    composeNow(geometry);
+  }, [displayStickers, palette.accent, draggingStickerId, printAnimKey, previewGeometry, composeNow]);
 
   useEffect(() => {
     return () => {
@@ -368,9 +523,18 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   const updatePartial = (patch: Partial<StripSettings>) => {
     // Compose onto the ref latest value so back-to-back synchronous patches
     // (e.g. draft flush + sticker flush on download) don't overwrite each other.
+    // Local UI updates IMMEDIATELY (settingsRef + local state drive every
+    // control/render); only the server commit is trailing-debounced ~400ms
+    // so a burst of clicks/drag-ends costs one POST, not one per click.
+    // Note: text drafts already debounce 400ms before reaching here, so a
+    // typed character reaches the server ~800ms later — accepted trade-off;
+    // the local preview still updates at the first (draft) commit.
     const next: StripSettings = { ...settingsRef.current, ...patch };
+    if (settingsSyncKey(next) === settingsSyncKey(settingsRef.current)) return;
     settingsRef.current = next;
-    onUpdateSettingsRef.current(next);
+    setLocalSettings(next);
+    pendingServerSettingsRef.current = next;
+    scheduleServerCommit();
   };
 
   // --- Text draft commits ---
@@ -618,10 +782,12 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
     if (exportingFormat || renderPending || renderErrorRef.current) return;
     setExportingFormat(format);
     try {
-      // Flush pending local drafts/previews into the effective export settings.
+      // Flush pending local drafts/previews into the effective export settings,
+      // then flush the debounced server commit so the saved state is synced.
       commitHeaderDraft();
       commitCaptionDraft();
       const effectiveStickers = flushStickerPreview();
+      flushPendingServerCommit();
       const effectiveSettings: StripSettings = {
         ...settingsRef.current,
         headerTitle: headerDraftRef.current,
@@ -817,7 +983,14 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
             </button>
           </div>
 
-          <div className="w-full flex justify-center overflow-hidden py-1">
+          <div className="relative w-full flex justify-center overflow-hidden py-1">
+            {/* Slot shadow: the strip appears to emerge from beneath the dark
+                dispenser pill above. Static (anchored to the wrapper, not the
+                animated container) so it stays at the slot during the reveal. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-black/30 to-transparent"
+            />
             <div
               key={printAnimKey}
               ref={previewContainerRef}
@@ -827,13 +1000,15 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
               style={{ aspectRatio: `${canvasGeometry.width} / ${canvasGeometry.height}` }}
               className="animate-strip-print relative inline-flex max-w-full justify-center select-none touch-pan-y"
             >
+              {/* No width/height attrs: backing-store size is set imperatively
+                  in composeNow() in the same synchronous block that paints,
+                  so a React commit can never present a cleared bitmap. The
+                  container aspectRatio + CSS sizing above govern layout. */}
               <canvas
                 ref={canvasRef}
                 data-testid="photostrip-canvas"
                 role="img"
                 aria-label={canvasAriaLabel}
-                width={Math.round(canvasGeometry.width * previewScaleRef.current)}
-                height={Math.round(canvasGeometry.height * previewScaleRef.current)}
                 className="max-h-[50vh] sm:max-h-[76vh] w-auto max-w-full rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
               />
               {/* Lightweight GPU-composited drag handles */}
@@ -893,7 +1068,24 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 );
               })}
             </div>
+            {/* Moving leading-edge shadow: travels down with the clip-path
+                reveal edge (same 1.6s duration, remounts with printAnimKey)
+                and fades as the strip lands. Sibling of the clipped
+                container so it is not itself clipped/moved with the strip. */}
+            <div
+              key={`leading-${printAnimKey}`}
+              aria-hidden="true"
+              className="animate-strip-print-leading pointer-events-none absolute inset-x-0 top-[-2.5rem] z-10 h-10 bg-gradient-to-b from-transparent to-black/15"
+            />
           </div>
+          {onSendReaction && (
+            <div className="mt-3 flex justify-center">
+              <ReactionBar
+                onSendReaction={onSendReaction}
+                emoteStyle={session.participants[yourRole]?.emoteStyle}
+              />
+            </div>
+          )}
           {settings.stickers.length > 0 && (
             <p className="text-xs font-medium text-[#7D636F] mt-4">
               Pick a sticker template or drag any sticker smoothly on your strip ♡

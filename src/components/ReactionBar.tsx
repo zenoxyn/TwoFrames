@@ -5,11 +5,15 @@ import { unlockBoothAudio } from '../utils/soundEffects';
 import { CuteEmote } from './CuteEmote';
 
 interface ReactionBarProps {
-  onSendReaction: (kind: ReactionKind) => void;
+  onSendReaction: (kind: ReactionKind) => boolean | Promise<boolean> | void;
   emoteStyle?: EmoteStyle;
   compact?: boolean;
   socketReady?: boolean;
 }
+
+// One global throttle across all kinds, matching the server's 300ms
+// global drop: taps inside the window are ignored entirely (no pop).
+const REACTION_THROTTLE_MS = 300;
 
 export const ReactionBar: React.FC<ReactionBarProps> = ({
   onSendReaction,
@@ -17,29 +21,47 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
   compact = false,
   socketReady = true,
 }) => {
-  const lastTapByKindRef = useRef<Map<ReactionKind, number>>(new Map());
+  const lastAcceptedAtRef = useRef(0);
+  const sendInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
   const popTimeoutRef = useRef<number | undefined>(undefined);
   const [poppingButton, setPoppingButton] = useState<{ kind: ReactionKind; tick: number } | null>(
     null
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (popTimeoutRef.current) window.clearTimeout(popTimeoutRef.current);
     };
   }, []);
 
-  const handleTap = (kind: ReactionKind) => {
+  const handleTap = async (kind: ReactionKind) => {
     if (!socketReady) return;
-    const now = Date.now();
-    const lastTap = lastTapByKindRef.current.get(kind) ?? 0;
-    if (now - lastTap < 110) return;
-    lastTapByKindRef.current.set(kind, now);
+    if (sendInFlightRef.current) return;
+    if (Date.now() - lastAcceptedAtRef.current < REACTION_THROTTLE_MS) return;
     unlockBoothAudio();
-    setPoppingButton({ kind, tick: now });
+    sendInFlightRef.current = true;
+    let result: boolean | void;
+    try {
+      result = await onSendReaction(kind);
+    } catch {
+      result = false;
+    } finally {
+      sendInFlightRef.current = false;
+    }
+    // Only an accepted send pops (and starts the throttle window); a
+    // failed send (e.g. disconnected) shows no pop and consumes nothing.
+    if (result === false) return;
+    lastAcceptedAtRef.current = Date.now();
+    if (!mountedRef.current) return;
+    const tick = Date.now();
+    setPoppingButton({ kind, tick });
     if (popTimeoutRef.current) window.clearTimeout(popTimeoutRef.current);
-    popTimeoutRef.current = window.setTimeout(() => setPoppingButton(null), 600);
-    onSendReaction(kind);
+    popTimeoutRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setPoppingButton(null);
+    }, 600);
   };
 
   return (
@@ -59,7 +81,7 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
           <button
             key={item.kind}
             type="button"
-            onClick={() => handleTap(item.kind)}
+            onClick={() => void handleTap(item.kind)}
             disabled={!socketReady}
             aria-label={`Send ${item.label} reaction`}
             className="btn-cute group min-h-11 px-3 rounded-full bg-[#FCF8F4] hover:bg-[#FFF0F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"

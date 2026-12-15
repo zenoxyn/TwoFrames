@@ -77,8 +77,27 @@ function fallbackCopyText(text: string): boolean {
 }
 
 export default function App() {
+  // Polling can deliver several reaction bursts in one batch; stagger their
+  // pop sounds 275ms apart to match the overlay's queued visual release
+  // instead of firing them all in the same tick.
+  const nextPopAtRef = useRef(0);
+  const popTimersRef = useRef<number[]>([]);
   const handleReactionBurst = useCallback((reaction: ReactionBurst) => {
-    playReactionPop(reaction.kind);
+    const now = Date.now();
+    const at = Math.max(now, nextPopAtRef.current);
+    nextPopAtRef.current = at + 275;
+    const timer = window.setTimeout(() => {
+      popTimersRef.current = popTimersRef.current.filter((t) => t !== timer);
+      playReactionPop(reaction.kind);
+    }, at - now);
+    popTimersRef.current.push(timer);
+  }, []);
+
+  useEffect(() => {
+    const timers = popTimersRef.current;
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+    };
   }, []);
 
   const {
@@ -352,6 +371,7 @@ export default function App() {
               onUpdateSettings={updateStripSettings}
               onRequestRetake={requestRetake}
               onShowToast={showToast}
+              onSendReaction={sendReaction}
             />
           </Suspense>
         </ErrorBoundary>

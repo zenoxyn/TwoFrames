@@ -20,6 +20,10 @@ const POLL_INTERVAL_MS = 1000;
 const HEALTH_RETRY_MS = 2000;
 const SESSION_BUSY_RETRY_MS = 250;
 const REACTION_PRUNE_MS = 30000;
+// Only bursts this fresh fire the pop-sound callback; older ones are
+// still appended for the overlay (which drops them as stale) but stay
+// silent so a catch-up batch after a hidden tab is not a burst of pops.
+const REACTION_FRESH_MS = 4000;
 
 function generateParticipantId(): string {
   try {
@@ -281,11 +285,11 @@ export function usePhotoboothSocket(onReactionBurst?: (reaction: ReactionBurst) 
       seenReactionIdsRef.current.add(burst.id);
       // A since=0 restore can return bursts from long ago; only surface
       // recent ones so a refresh does not replay a whole history of pops.
-      if (
-        typeof burst.createdAt === 'number' &&
-        Number.isFinite(burst.createdAt) &&
-        Date.now() - burst.createdAt > REACTION_PRUNE_MS
-      ) {
+      const ageMs =
+        typeof burst.createdAt === 'number' && Number.isFinite(burst.createdAt)
+          ? Date.now() - burst.createdAt
+          : 0;
+      if (ageMs > REACTION_PRUNE_MS) {
         continue;
       }
       setReactions((prev) => {
@@ -301,7 +305,9 @@ export function usePhotoboothSocket(onReactionBurst?: (reaction: ReactionBurst) 
         if (fresh.some((item) => item.id === burst.id)) return fresh;
         return [...fresh.slice(-11), burst];
       });
-      onReactionBurstRef.current?.(burst);
+      if (ageMs <= REACTION_FRESH_MS) {
+        onReactionBurstRef.current?.(burst);
+      }
     }
   }, []);
 
