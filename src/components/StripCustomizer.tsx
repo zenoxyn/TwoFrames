@@ -912,9 +912,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
             Customize your keepsake strip <span className="italic font-normal text-[#E97897]">♡</span>
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 sm:gap-2.5">
           {downloadNotice && (
-            <span className="text-xs font-semibold text-[#2C6847] mr-1">
+            <span className="basis-full sm:basis-auto text-xs font-semibold text-[#2C6847] mr-1">
               {downloadNotice}
             </span>
           )}
@@ -929,10 +929,10 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   : 'Download PNG'
             }
             onClick={() => handleDownload('png')}
-            className="btn-cute min-h-11 w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] disabled:opacity-65 disabled:cursor-wait text-[#FCF8F4] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(63,46,54,0.45)]"
+            className="btn-cute min-h-11 min-w-0 flex-1 sm:w-auto sm:flex-none px-3 sm:px-5 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] disabled:opacity-65 disabled:cursor-wait text-[#FCF8F4] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(63,46,54,0.45)]"
           >
-            <Download className="w-4 h-4" />
-            <span>{exportingFormat === 'png' ? 'Saving PNG...' : 'Download PNG'}</span>
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="truncate">{exportingFormat === 'png' ? 'Saving PNG...' : 'Download PNG'}</span>
           </button>
           <button
             type="button"
@@ -945,10 +945,10 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   : 'Download JPEG'
             }
             onClick={() => handleDownload('jpeg')}
-            className="btn-cute min-h-10 sm:min-h-11 px-5 py-2.5 rounded-full bg-white hover:bg-[#FDF7F9] disabled:opacity-65 disabled:cursor-wait border border-[#E6D5DC] text-[#3F2E36] text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="btn-cute min-h-11 min-w-0 flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-full bg-white hover:bg-[#FDF7F9] disabled:opacity-65 disabled:cursor-wait border border-[#E6D5DC] text-[#3F2E36] text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-4 h-4" />
-            <span>{exportingFormat === 'jpeg' ? 'Saving JPEG...' : 'Download JPEG'}</span>
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="truncate">{exportingFormat === 'jpeg' ? 'Saving JPEG...' : 'Download JPEG'}</span>
           </button>
         </div>
       </div>
