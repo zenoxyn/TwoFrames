@@ -246,7 +246,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                   Booth tint
                 </legend>
                 <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
                     {AVATAR_OPTIONS.map((opt) => {
                       const selected = avatar === opt.id;
                       return (
@@ -258,15 +258,15 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                           aria-pressed={selected}
                           className={`min-w-11 min-h-11 w-11 h-11 rounded-full transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F2E36] ${
                             selected
-                              ? 'scale-110 ring-2 ring-[#3F2E36] ring-offset-2 ring-offset-white'
-                              : 'hover:scale-105'
+                              ? 'scale-100 sm:scale-110 ring-2 ring-[#3F2E36] ring-offset-1 sm:ring-offset-2 ring-offset-white'
+                              : 'hover:scale-100 sm:hover:scale-105'
                           }`}
                           style={{ backgroundColor: opt.bg, border: `1.5px solid ${opt.ring}` }}
                         />
                       );
                     })}
                   </div>
-                  <div className="flex items-center gap-2.5 text-xs font-semibold text-[#6E5661]">
+                  <div className="flex items-center gap-2.5 text-xs font-semibold text-[#6E5661] min-w-0">
                     <AvatarBadge
                       avatar={avatar}
                       avatarIcon={avatarIcon}
@@ -274,7 +274,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                       name={name}
                       size="sm"
                     />
-                    <span className="truncate max-w-[110px]">
+                    <span className="truncate max-w-[110px] min-w-0">
                       {name.trim() || 'Preview'}
                     </span>
                   </div>
@@ -297,10 +297,10 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                         aria-label={`Select ${item.label} avatar charm`}
                         title={item.label}
                         aria-pressed={selected}
-                        className={`w-11 h-11 rounded-2xl border transition-all cursor-pointer inline-flex items-center justify-center ${
+                        className={`w-11 h-11 shrink-0 rounded-2xl border transition-all cursor-pointer inline-flex items-center justify-center ${
                           selected
-                            ? 'bg-[#FFF0F4] border-[#F494AE] ring-2 ring-[#3F2E36]/85 ring-offset-2 ring-offset-white scale-105'
-                            : 'bg-[#FCF8F4] border-[#EDE0E4] hover:border-[#F494AE] hover:scale-105'
+                            ? 'bg-[#FFF0F4] border-[#F494AE] ring-2 ring-[#3F2E36]/85 ring-offset-1 sm:ring-offset-2 ring-offset-white scale-100 sm:scale-105'
+                            : 'bg-[#FCF8F4] border-[#EDE0E4] hover:border-[#F494AE] hover:scale-100 sm:hover:scale-105'
                         }`}
                       >
                         {item.id === 'initial' ? (

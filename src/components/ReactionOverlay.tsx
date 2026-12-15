@@ -154,7 +154,14 @@ export const ReactionOverlay: React.FC<ReactionOverlayProps> = ({ reactions }) =
           return (
             <div
               key={burst.id}
-              style={{ left: `${leftPercent}%` }}
+              // Visual-only clamp: keep burst centers >=108px from the
+              // container edges so bubble + rise drift (+-14px) + pop
+              // scale stays on-screen at 320px. Non-binding at sm+
+              // (512px container: lanes 22%/78% = 113px/399px, inside
+              // the [108px, 100%-108px] range).
+              style={{
+                left: `clamp(108px, ${leftPercent}%, calc(100% - 108px))`,
+              }}
               className={`absolute bottom-0 -translate-x-1/2 ${hiddenOnMobile ? 'hidden sm:block' : ''}`}
             >
               <div
@@ -164,14 +171,14 @@ export const ReactionOverlay: React.FC<ReactionOverlayProps> = ({ reactions }) =
                 {/* Companion tiny Kawaii sparkles drifting gently off the bubble */}
                 <span
                   aria-hidden="true"
-                  className="animate-reaction-spark absolute -top-2 -left-3"
+                  className="animate-reaction-spark absolute -top-2 -left-3 hidden sm:block"
                   style={{ ['--spark-x' as string]: '-16px' }}
                 >
                   <CuteEmote id="sparkle" styleMode={styleMode} size={13} />
                 </span>
                 <span
                   aria-hidden="true"
-                  className="animate-reaction-spark absolute -top-3 -right-2"
+                  className="animate-reaction-spark absolute -top-3 -right-2 hidden sm:block"
                   style={{ ['--spark-x' as string]: '18px', animationDelay: '70ms' }}
                 >
                   <CuteEmote id="heart" styleMode={styleMode} size={12} />
@@ -183,14 +190,14 @@ export const ReactionOverlay: React.FC<ReactionOverlayProps> = ({ reactions }) =
                     backgroundColor: meta.bubbleBg,
                     borderColor: meta.bubbleBorder,
                   }}
-                  className="animate-reaction-pop px-3.5 py-2 rounded-full border shadow-[0_12px_28px_-10px_rgba(63,46,54,0.22)] flex items-center gap-2 whitespace-nowrap"
+                  className="animate-reaction-pop max-w-[160px] sm:max-w-none px-3.5 py-2 rounded-full border shadow-[0_12px_28px_-10px_rgba(63,46,54,0.22)] flex items-center gap-2 whitespace-nowrap"
                 >
                   <CuteEmote id={burst.kind} styleMode={styleMode} size={24} />
-                  <span className="text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 min-w-0">
                     {burst.senderIcon && burst.senderIcon !== 'initial' && (
                       <CuteEmote id={burst.senderIcon} styleMode={styleMode} size={18} />
                     )}
-                    <span>{burst.senderName}</span>
+                    <span className="truncate">{burst.senderName}</span>
                   </span>
                 </div>
               </div>

@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="w-full border-b border-[#EDE0E4] bg-[#FCF8F4]/95 sticky top-0 z-30">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-display text-base sm:text-2xl font-semibold tracking-tight text-[#3F2E36] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+          className="font-display text-[15px] sm:text-2xl font-semibold tracking-tight text-[#3F2E36] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
         >
           <span>TwoFrames</span>
           <span aria-hidden="true" className="text-[#E97897] font-normal">
@@ -224,7 +224,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => onJumpToSection?.('create')}
-              className="btn-cute h-10 inline-flex items-center sm:h-auto px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-[#FCF8F4] bg-[#3F2E36] hover:bg-[#543E48] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
+              className="btn-cute h-11 inline-flex items-center sm:h-auto px-3 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-[#FCF8F4] bg-[#3F2E36] hover:bg-[#543E48] rounded-full whitespace-nowrap shrink-0 cursor-pointer"
             >
               Create a Session
             </button>

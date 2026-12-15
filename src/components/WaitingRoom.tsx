@@ -202,18 +202,18 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         </div>
 
         {/* Sleek Booth Code & Share Ticket */}
-        <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-4 shrink-0 shadow-[0_10px_28px_-22px_rgba(63,46,54,0.16)]">
-          <div>
+        <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-3 sm:gap-4 shrink-0 shadow-[0_10px_28px_-22px_rgba(63,46,54,0.16)]">
+          <div className="min-w-0">
             <p className="text-[11px] font-medium tracking-wide text-[#755668]">Booth code</p>
             <p
               data-testid="session-code-display"
-              className="font-mono text-xl sm:text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums"
+              className="font-mono text-xl sm:text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums break-all"
             >
               {session.code}
             </p>
           </div>
           <div className="h-9 w-px bg-[#EDE0E4] hidden sm:block" />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => copyText(session.code, 'code')}
@@ -225,7 +225,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             <button
               type="button"
               onClick={() => copyText(inviteUrl, 'link')}
-              className="btn-cute min-h-10 sm:min-h-0 px-4 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-cute min-h-11 sm:min-h-0 px-4 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {copiedLink ? <Check className="w-3.5 h-3.5 text-[#2C6847]" /> : <Link2 className="w-3.5 h-3.5" />}
               <span>{copiedLink ? 'Link Copied!' : 'Share Link'}</span>
@@ -348,7 +348,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     buildLeadSequence(session.frameCount, preset.id)
                   )
                 }
-                className={`btn-cute min-h-10 sm:min-h-11 px-4 py-2 inline-flex items-center rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                className={`btn-cute min-h-10 sm:min-h-11 max-w-full px-3 sm:px-4 py-2 inline-flex items-center rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap ${
                   active
                     ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                     : 'bg-[#FCF8F4] text-[#5E4752] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -381,7 +381,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                 {/* Mini 50:50 split preview */}
                 <div className="grid grid-cols-2 rounded-xl overflow-hidden border border-[#EAE0E4] text-[11px] font-semibold">
                   <div
-                    className={`py-2 px-2 truncate text-center border-r border-[#EAE0E4] ${
+                    className={`min-w-0 py-2 px-2 truncate text-center border-r border-[#EAE0E4] ${
                       leadRole === 'A'
                         ? 'bg-[#FFD9E3]/75 text-[#3F2E36]'
                         : 'bg-white text-[#755668]'
@@ -390,7 +390,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     {partnerAName}
                   </div>
                   <div
-                    className={`py-2 px-2 truncate text-center ${
+                    className={`min-w-0 py-2 px-2 truncate text-center ${
                       leadRole === 'B'
                         ? 'bg-[#E3D6FF]/75 text-[#3F2E36]'
                         : 'bg-white text-[#755668]'

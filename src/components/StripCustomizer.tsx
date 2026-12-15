@@ -1046,13 +1046,17 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       setDraggingStickerId(sticker.id);
                     }}
                     style={{
-                      left: `${pos.x * 100}%`,
-                      top: `${pos.y * 100}%`,
+                      // Visual-only clamp: keep the 44px handle (half = 22px)
+                      // fully inside the canvas even for edge stickers
+                      // (x/y ~0.02 or ~0.98). Drag math is pointer-based on
+                      // the container rect and is unaffected.
+                      left: `clamp(22px, ${pos.x * 100}%, calc(100% - 22px))`,
+                      top: `clamp(22px, ${pos.y * 100}%, calc(100% - 22px))`,
                       transform: 'translate(-50%, -50%)',
                       willChange: isDragging ? 'transform' : 'auto',
                     }}
                     className={`absolute touch-none min-h-11 min-w-11 w-11 h-11 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[#3F2E36] ${
-                      isDragging ? 'z-20 scale-105' : ''
+                      isDragging ? 'z-20 sm:scale-105' : ''
                     }`}
                   >
                     {isDragging && (
@@ -1113,7 +1117,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 }`}
               >
                 <LayoutGrid className="hidden sm:inline w-4 h-4 shrink-0" />
-                <span className="truncate">Layout</span>
+                <span className="truncate min-w-0">Layout</span>
               </button>
               <button
                 type="button"
@@ -1126,7 +1130,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 }`}
               >
                 <Palette className="hidden sm:inline w-4 h-4 shrink-0" />
-                <span className="truncate">Filter &amp; Paper</span>
+                <span className="truncate min-w-0">Filter &amp; Paper</span>
               </button>
               <button
                 type="button"
@@ -1139,7 +1143,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 }`}
               >
                 <Sparkles className="hidden sm:inline w-4 h-4 shrink-0" />
-                <span className="truncate">Stickers &amp; Text</span>
+                <span className="truncate min-w-0">Stickers &amp; Text</span>
               </button>
             </div>
 
@@ -1545,10 +1549,10 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                               : `Add ${item.label.toLowerCase()} sticker`
                           }
                           onClick={() => handleAddSticker(item.kind)}
-                          className="btn-cute min-h-10 sm:min-h-11 px-2.5 py-2 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-medium text-[#3F2E36] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                          className="btn-cute min-h-10 sm:min-h-11 min-w-0 px-2.5 py-2 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-medium text-[#3F2E36] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <StickerGraphic kind={item.kind} sizePx={16} />
-                          <span>{item.label}</span>
+                          <span className="truncate min-w-0">{item.label}</span>
                         </button>
                       ))}
                     </div>
@@ -1564,12 +1568,12 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       {settings.stickers.map((s, idx) => (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between gap-2 sm:gap-3 px-3.5 py-2 rounded-2xl bg-[#FDF7F9] border border-[#EDE0E4] text-xs"
+                          className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3.5 py-2 rounded-2xl bg-[#FDF7F9] border border-[#EDE0E4] text-xs"
                         >
-                          <span className="font-medium text-[#3F2E36] capitalize">
+                          <span className="font-medium text-[#3F2E36] capitalize min-w-0">
                             {idx + 1}. {s.kind} sticker
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
                             <input
                               type="range"
                               aria-label={`Resize ${s.kind} sticker`}
@@ -1581,7 +1585,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                                 previewStickerScale(s.id, Number(e.target.value));
                               }}
                               onBlur={() => flushStickerPreview()}
-                              className="w-20 min-h-11 accent-[#FF8FAB]"
+                              className="w-20 min-w-0 min-h-11 accent-[#FF8FAB]"
                             />
                             <button
                               type="button"
@@ -1654,7 +1658,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     </div>
                     <div className="space-y-1.5 px-0.5">
                       <div className="flex items-center justify-between text-xs text-[#3F2E36]">
-                        <span className="font-semibold">Frame #{idx + 1}</span>
+                        <span className="font-semibold shrink-0">Frame #{idx + 1}</span>
                         <span className="text-[11px] text-[#7D636F] truncate">
                           {nameA} ♡ {nameB}
                         </span>

@@ -704,12 +704,12 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
             alt={`${owner?.name ?? `Partner ${sideRole}`} (${sideLabel})`}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-x-0 bottom-0 px-2 py-1 sm:px-3.5 sm:py-2.5 bg-gradient-to-t from-[#3F2E36]/75 to-transparent flex items-center justify-between text-[#FCF8F4] text-[10px] sm:text-xs font-medium">
-            <span className="truncate">
+          <div className="absolute inset-x-0 bottom-0 px-2 py-1 sm:px-3.5 sm:py-2.5 bg-gradient-to-t from-[#3F2E36]/75 to-transparent flex items-center justify-between gap-2 sm:gap-0 text-[#FCF8F4] text-[10px] sm:text-xs font-medium">
+            <span className="min-w-0 truncate">
               {savedShot.authorName}
               {isMeOnThisSide ? ' (You)' : ''}
             </span>
-            <span className="text-[10px] tracking-wider opacity-85">{sideLabel}</span>
+            <span className="shrink-0 text-[10px] tracking-wider opacity-85">{sideLabel}</span>
           </div>
         </div>
       );
@@ -745,24 +745,24 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
               className={`w-full h-full object-cover ${mirrorCamera ? '-scale-x-100' : ''}`}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#3F2E36] text-[#FCF8F4]">
-              <div className="w-11 h-11 rounded-2xl bg-[#FF8FAB]/15 border border-[#FFC2D1]/35 flex items-center justify-center mb-2.5">
+            <div className="w-full h-full flex flex-col items-center justify-start overflow-y-auto p-3 sm:justify-center sm:p-4 text-center bg-[#3F2E36] text-[#FCF8F4]">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-[#FF8FAB]/15 border border-[#FFC2D1]/35 flex items-center justify-center mb-2 sm:mb-2.5">
                 <Camera className="w-5 h-5 text-[#FFC2D1]" />
               </div>
-              <p className="font-display text-base sm:text-lg font-semibold">
+              <p className="shrink-0 font-display text-sm sm:text-lg font-semibold">
                 {cameraStatus === 'loading' ? 'Starting camera...' : 'Camera unavailable'}
               </p>
               {cameraError && (
-                <p className="text-[11px] sm:text-xs text-[#F5DCE4] max-w-[260px] mt-1 leading-relaxed whitespace-pre-line">
+                <p className="shrink-0 text-[10px] sm:text-xs text-[#F5DCE4] max-w-[260px] mt-1 leading-snug sm:leading-relaxed whitespace-pre-line">
                   {cameraError}
                 </p>
               )}
               {cameraStatus === 'unavailable' && (
-                <div className="mt-3.5 flex flex-col items-stretch gap-2 w-full max-w-[195px]">
+                <div className="mt-2.5 sm:mt-3.5 shrink-0 flex flex-col items-stretch gap-1.5 sm:gap-2 w-full max-w-[195px]">
                   <button
                     type="button"
                     onClick={() => startWebcam()}
-                    className="px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="min-h-10 sm:min-h-0 px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Retry Webcam</span>
@@ -770,7 +770,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                   <button
                     type="button"
                     onClick={handlePickUpload}
-                    className="px-3 py-2 rounded-full bg-[#FCF8F4] text-[#3F2E36] hover:bg-[#FFC2D1] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="min-h-10 sm:min-h-0 px-3 py-2 rounded-full bg-[#FCF8F4] text-[#3F2E36] hover:bg-[#FFC2D1] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <ImagePlus className="w-3.5 h-3.5" />
                     <span>Upload Photo</span>
@@ -778,7 +778,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                   <button
                     type="button"
                     onClick={handleUseStudioSample}
-                    className="px-3 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#F5799A] text-[#3F2E36] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="min-h-10 sm:min-h-0 px-3 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#F5799A] text-[#3F2E36] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Use Studio Portrait</span>
@@ -801,7 +801,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
               >
                 {countdown}
               </span>
-              <p className="text-xs sm:text-sm font-medium text-[#FCF8F4] mt-1.5">
+              <p className="px-2 text-center sm:px-0 text-xs sm:text-sm font-medium text-[#FCF8F4] mt-1.5">
                 Cute pose ready! ♡
               </p>
             </div>
@@ -821,16 +821,16 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
           </div>
 
           {!previewDataUrl && (cameraStatus === 'ready' || useStudioSample) && (
-            <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex items-center gap-1.5">
+            <div className="absolute top-11 right-1 sm:top-3 sm:right-3 flex flex-wrap sm:flex-nowrap items-center justify-end gap-1 sm:gap-1.5">
               {useStudioSample && (
                 <button
                   type="button"
                   onClick={handleUseWebcam}
                   aria-label="Use webcam instead of studio portrait"
-                  className="min-h-10 justify-center sm:min-h-0 sm:justify-start p-2 sm:px-3 sm:py-1.5 rounded-full bg-[#3F2E36]/75 hover:bg-[#3F2E36] text-[#FCF8F4] text-[11px] font-medium inline-flex items-center gap-1 backdrop-blur-sm transition cursor-pointer"
+                  className="h-10 w-10 min-h-10 justify-center sm:h-auto sm:w-auto sm:min-h-0 sm:justify-start p-2 sm:px-3 sm:py-1.5 rounded-full bg-[#3F2E36]/75 hover:bg-[#3F2E36] text-[#FCF8F4] text-[11px] font-medium inline-flex items-center gap-1 backdrop-blur-sm transition cursor-pointer"
                 >
-                  <Camera className="w-3.5 h-3.5" />
-                  <span>Use webcam</span>
+                  <Camera className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Use webcam</span>
                 </button>
               )}
               <button
@@ -862,7 +862,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
     return (
       <div
         data-testid={`split-half-${sideLabel.toLowerCase()}`}
-        className="relative w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#FDF7F9] text-[#3F2E36]"
+        className="relative w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 text-center bg-[#FDF7F9] text-[#3F2E36]"
       >
         {owner && (
           <AvatarBadge
@@ -873,14 +873,14 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
             size="md"
           />
         )}
-        <p className="font-display text-base sm:text-lg font-semibold mt-3 truncate max-w-full">
+        <p className="font-display text-base sm:text-lg font-semibold mt-2 sm:mt-3 truncate max-w-full leading-snug sm:leading-7">
           {isTurnForThisSide
             ? `${owner?.name ?? `Partner ${sideRole}`}'s turn`
             : isMeOnThisSide
               ? 'Your turn is next ♡'
               : 'Waiting for Partner'}
         </p>
-        <p className="text-xs text-[#7D636F] mt-1 max-w-[190px] leading-relaxed">
+        <p className="text-[11px] sm:text-xs text-[#7D636F] mt-1 max-w-[190px] leading-snug sm:leading-relaxed">
           {isTurnForThisSide
             ? partner?.activity === 'countdown'
               ? '3-2-1 posing...'
@@ -891,7 +891,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
               ? `You fill the ${sideLabel.toLowerCase()} side right after ${partner?.name ?? 'your partner'}.`
               : `${owner?.name ?? `Partner ${sideRole}`} will fill the ${sideLabel.toLowerCase()} side.`}
         </p>
-        <span className="mt-3 text-[10px] font-semibold tracking-[0.14em] text-[#9B5E73]">
+        <span className="mt-2 sm:mt-3 text-[10px] font-semibold tracking-[0.14em] text-[#9B5E73]">
           {sideLabel} HALF
         </span>
       </div>
@@ -969,15 +969,15 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs sm:text-sm font-medium text-[#7D636F] shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm font-medium text-[#7D636F] shrink-0">
+          <div className="flex min-w-0 items-center gap-2">
             <span
               aria-hidden="true"
               className={`w-2 h-2 rounded-full ${
                 partner?.connected ? 'bg-[#489B6E]' : 'bg-[#E39D4D]'
               }`}
             />
-            <span>
+            <span className="min-w-0 truncate">
               {partner?.name ?? 'Partner'}: {partnerActivityText}
             </span>
           </div>
@@ -1048,7 +1048,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                       pendingAction !== null ||
                       (!isFrameCompleted && session.phase !== 'studio')
                     }
-                    className="btn-cute px-4 py-2.5 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] disabled:opacity-50 border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] inline-flex items-center gap-2 cursor-pointer"
+                    className="btn-cute min-h-10 sm:min-h-0 px-4 py-2.5 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] disabled:opacity-50 border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>Retake My Side</span>
@@ -1057,7 +1057,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                     type="button"
                     onClick={handleAdvanceFrame}
                     disabled={pendingAction !== null}
-                    className="btn-cute min-h-11 sm:min-h-0 px-4 sm:px-6 py-2.5 rounded-full bg-[#FF8FAB] hover:bg-[#F5799A] disabled:opacity-50 text-sm font-semibold text-[#3F2E36] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-10px_rgba(255,143,171,0.85)]"
+                    className="btn-cute min-h-11 sm:min-h-0 max-w-full px-3 sm:px-6 py-2.5 rounded-full bg-[#FF8FAB] hover:bg-[#F5799A] disabled:opacity-50 text-sm font-semibold text-[#3F2E36] inline-flex items-center gap-2 cursor-pointer whitespace-normal sm:whitespace-nowrap shadow-[0_10px_22px_-10px_rgba(255,143,171,0.85)]"
                   >
                     <span>
                       {allCompleted
@@ -1073,12 +1073,12 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                 <p className="text-sm text-[#6B515E]">
                   Keep your {yourRole === 'A' ? 'left' : 'right'} side for Frame {activeFrameIndex + 1}?
                 </p>
-                <div className="flex items-center gap-2 sm:gap-2.5 ml-auto">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
                   <button
                     type="button"
                     onClick={handleRetakePreview}
                     disabled={isSubmitting || pendingAction !== null}
-                    className="btn-cute px-4 py-2.5 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] disabled:opacity-50 border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] inline-flex items-center gap-2 cursor-pointer"
+                    className="btn-cute min-h-10 sm:min-h-0 px-3 sm:px-4 py-2.5 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] disabled:opacity-50 border border-[#E6D5DC] text-sm font-medium text-[#3F2E36] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>Retake</span>
@@ -1087,7 +1087,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                     type="button"
                     onClick={handleConfirmPhoto}
                     disabled={isSubmitting || pendingAction !== null}
-                    className="btn-cute min-h-11 sm:min-h-0 px-4 sm:px-6 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] text-sm font-semibold text-[#FCF8F4] inline-flex items-center gap-2 cursor-pointer"
+                    className="btn-cute min-h-11 sm:min-h-0 px-3 sm:px-6 py-2.5 rounded-full bg-[#3F2E36] hover:bg-[#523E48] text-sm font-semibold text-[#FCF8F4] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Check className="w-4 h-4" />
                     <span>{isSubmitting ? 'Saving...' : 'Confirm Photo'}</span>
@@ -1111,7 +1111,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                     (cameraStatus !== 'ready' && !useStudioSample)
                   }
                   onClick={handleStartCountdown}
-                  className="btn-cute min-h-11 sm:min-h-0 ml-auto px-4 sm:px-6 py-2.5 rounded-full bg-[#FF8FAB] hover:bg-[#F5799A] disabled:bg-[#EDE0E4] disabled:text-[#8E7480] text-[#3F2E36] text-sm font-semibold inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-10px_rgba(255,143,171,0.85)] disabled:shadow-none"
+                  className="btn-cute min-h-11 sm:min-h-0 ml-auto max-w-full px-4 sm:px-6 py-2.5 rounded-full bg-[#FF8FAB] hover:bg-[#F5799A] disabled:bg-[#EDE0E4] disabled:text-[#8E7480] text-[#3F2E36] text-sm font-semibold inline-flex items-center gap-2.5 cursor-pointer whitespace-normal sm:whitespace-nowrap shadow-[0_10px_22px_-10px_rgba(255,143,171,0.85)] disabled:shadow-none"
                 >
                   <span className="w-6 h-6 rounded-full bg-white/80 flex items-center justify-center">
                     <Camera className="w-3.5 h-3.5 text-[#3F2E36]" />
@@ -1146,7 +1146,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-4 lg:grid-cols-1 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2 sm:gap-3">
             {session.frames.map((frame, idx) => {
               const isActive = activeFrameIndex === idx;
               const myHalfSaved = yourRole === 'A' ? Boolean(frame.left) : Boolean(frame.right);
@@ -1161,7 +1161,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                   }`}
                 >
                   <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 sm:gap-2 mb-1.5 sm:mb-2 px-0 sm:px-1">
-                    <span className="text-[10px] sm:text-xs font-semibold text-[#3F2E36] truncate inline-flex items-center gap-1.5">
+                    <span className="min-w-0 text-[10px] sm:text-xs font-semibold text-[#3F2E36] truncate inline-flex items-center gap-1.5">
                       <Heart
                         className={`w-3 h-3 shrink-0 ${
                           frame.completed
@@ -1169,7 +1169,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                             : 'text-[#DFC4CE]'
                         }`}
                       />
-                      <span>
+                      <span className="min-w-0 truncate">
                         Frame {idx + 1} · {frame.completed ? 'Done' : isActive ? 'Posing' : 'Next'}
                       </span>
                     </span>
