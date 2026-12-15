@@ -962,9 +962,14 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-8 items-start">
+      {/* Mobile: flex column (not grid) so the preview can STICK below the
+          app header while the controls scroll beneath it — like mobile photo
+          editors, editing never requires scrolling back up to see the result.
+          Desktop lg restores the two-column grid. Sticky offsets match the
+          sticky app header heights (base 73px / sm 89px / md 65px). */}
+      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-8 items-stretch lg:items-start">
         {/* Left: Live Collectible Strip Preview with Minimalist Booth Print Slot Reveal */}
-        <section className="lg:col-span-6 bg-white/80 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-2.5 sm:p-8 flex flex-col items-center justify-center shadow-[0_18px_40px_-28px_rgba(63,46,54,0.16)]">
+        <section className="lg:col-span-6 sticky top-[73px] sm:top-[89px] md:top-[65px] lg:static z-20 bg-white lg:bg-white/80 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-2.5 sm:p-8 flex flex-col items-center justify-center shadow-[0_18px_40px_-28px_rgba(63,46,54,0.16)]">
           {/* Sleek Booth Dispenser Slot Bar */}
           <div className="w-full max-w-[340px] mb-3.5 flex items-center justify-between gap-2 px-3 py-1 sm:px-4 sm:py-2 rounded-full bg-[#3F2E36] text-[#FCF8F4] shadow-sm">
             <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium">
@@ -1002,14 +1007,13 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 data-testid="photostrip-canvas"
                 role="img"
                 aria-label={canvasAriaLabel}
-                className="max-h-[32vh] sm:max-h-[76vh] w-auto max-w-full rounded-xl sm:rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
+                className="max-h-[40vh] sm:max-h-[76vh] w-auto max-w-full rounded-xl sm:rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
               />
-              {/* Shadows live INSIDE the clipped/animated container so their
-                  width is exactly the strip's and they inherit its transform:
-                  the top gradient sits at the strip's top edge (emerging from
-                  the slot), and the leading-edge band's keyframes use the same
-                  stops/easing as the clip reveal, so its bottom edge tracks
-                  the reveal edge exactly instead of floating detached. */}
+              {/* Shadows live INSIDE the animated container so their width is
+                  exactly the strip's and they inherit its transform: the top
+                  gradient sits at the strip's top edge (emerging from the
+                  slot) and the bottom gradient is anchored to the strip's
+                  own bottom edge, so both stay attached to the frame. */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 rounded-t-xl bg-gradient-to-b from-black/25 to-transparent sm:rounded-t-2xl"
