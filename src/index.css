@@ -217,46 +217,54 @@
 }
 
 /* Realistic dispense: the strip emerges downward out of the slot above it
-   (clip-path reveal from the top edge) while settling with a subtle rotateX
-   tilt and a slight overshoot near 80% as the paper lands. */
+   (clip-path reveal from the top edge) with a slight overshoot near 80% as
+   the paper lands. No perspective/rotateX: tilting the large canvas forced
+   a repaint every frame and read as jank on mobile. */
 @keyframes stripPrintDispense {
   0% {
     clip-path: inset(0 0 100% 0);
-    transform: perspective(600px) rotateX(3deg) translateY(-2%);
+    transform: translateY(-1.2%);
   }
   60% {
     clip-path: inset(0 0 38% 0);
-    transform: perspective(600px) rotateX(1.2deg) translateY(-0.6%);
+    transform: translateY(-0.4%);
   }
   80% {
     clip-path: inset(0 0 12% 0);
-    transform: perspective(600px) rotateX(-0.6deg) translateY(0.6%);
+    transform: translateY(0.3%);
   }
   100% {
     clip-path: inset(0 0 0% 0);
-    transform: perspective(600px) rotateX(0deg) translateY(0);
+    transform: translateY(0);
   }
 }
 
 .animate-strip-print {
-  transform-origin: top center;
   will-change: clip-path, transform;
   animation: stripPrintDispense 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 /* Leading-edge shadow that travels down with the emerging strip edge and
-   fades out as the strip lands. Element is h-10, so it starts at top:-2.5rem
-   (its bottom edge flush with the slot) and ends below the wrapper. */
+   fades out as the strip lands. Element is h-10 and lives INSIDE the clipped
+   container, so it inherits the strip's transform. Its stops mirror the
+   clip reveal stops exactly (0% visible -> 62% -> 88% -> 100%) with the same
+   easing, so the band's bottom edge tracks the reveal edge at every moment
+   instead of drifting ahead of/behind the photo frame. */
 @keyframes stripPrintLeadingShadow {
   0% {
     top: -2.5rem;
     opacity: 1;
   }
-  78% {
+  60% {
+    top: calc(62% - 2.5rem);
+    opacity: 1;
+  }
+  80% {
+    top: calc(88% - 2.5rem);
     opacity: 1;
   }
   100% {
-    top: 100%;
+    top: calc(100% - 2.5rem);
     opacity: 0;
   }
 }
@@ -304,6 +312,10 @@
   .animate-strip-print,
   .animate-strip-print-leading {
     animation: none !important;
+  }
+  /* Without the animation the leading band would sit parked above the strip */
+  .animate-strip-print-leading {
+    display: none !important;
   }
   .btn-cute:hover:not(:disabled),
   .btn-cute:active:not(:disabled) {

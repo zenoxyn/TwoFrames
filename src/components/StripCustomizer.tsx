@@ -984,13 +984,6 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
           </div>
 
           <div className="relative w-full flex justify-center overflow-hidden py-1">
-            {/* Slot shadow: the strip appears to emerge from beneath the dark
-                dispenser pill above. Static (anchored to the wrapper, not the
-                animated container) so it stays at the slot during the reveal. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-black/30 to-transparent"
-            />
             <div
               key={printAnimKey}
               ref={previewContainerRef}
@@ -1010,6 +1003,21 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 role="img"
                 aria-label={canvasAriaLabel}
                 className="max-h-[32vh] sm:max-h-[76vh] w-auto max-w-full rounded-xl sm:rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
+              />
+              {/* Shadows live INSIDE the clipped/animated container so their
+                  width is exactly the strip's and they inherit its transform:
+                  the top gradient sits at the strip's top edge (emerging from
+                  the slot), and the leading-edge band's keyframes use the same
+                  stops/easing as the clip reveal, so its bottom edge tracks
+                  the reveal edge exactly instead of floating detached. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 rounded-t-xl bg-gradient-to-b from-black/25 to-transparent sm:rounded-t-2xl"
+              />
+              <div
+                key={`leading-${printAnimKey}`}
+                aria-hidden="true"
+                className="animate-strip-print-leading pointer-events-none absolute inset-x-0 top-[-2.5rem] z-10 h-10 bg-gradient-to-b from-transparent to-black/20"
               />
               {/* Lightweight GPU-composited drag handles */}
               {displayStickers.map((sticker) => {
@@ -1072,15 +1080,6 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 );
               })}
             </div>
-            {/* Moving leading-edge shadow: travels down with the clip-path
-                reveal edge (same 1.6s duration, remounts with printAnimKey)
-                and fades as the strip lands. Sibling of the clipped
-                container so it is not itself clipped/moved with the strip. */}
-            <div
-              key={`leading-${printAnimKey}`}
-              aria-hidden="true"
-              className="animate-strip-print-leading pointer-events-none absolute inset-x-0 top-[-2.5rem] z-10 h-10 bg-gradient-to-b from-transparent to-black/15"
-            />
           </div>
           {onSendReaction && (
             <div className="mt-2 sm:mt-3 flex justify-center">
