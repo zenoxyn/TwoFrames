@@ -638,7 +638,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
       clearPendingAction();
       setIsSubmitting(false);
       if (isCurrentCaptureContext(context)) {
-        setCaptureError('Could not send your photo — still connecting? Please try Confirm again.');
+        setCaptureError('Could not send your photo. Please try Confirm again.');
       }
     }
   };

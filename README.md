@@ -28,7 +28,7 @@ bun install
 bun run dev
 ```
 
-Runs `vercel dev` for the full stack (frontend plus API functions). Without linked Upstash/Blob environment variables it falls back to an in-memory store and dataURL photos; that fallback is dev-only.
+Runs `vercel dev` for the full stack (frontend plus API functions). Without linked Upstash environment variables it falls back to an in-memory store (dev-only); without a linked Blob store, photos are stored inline as dataURLs in any environment.
 
 ```sh
 bun run dev:ui
@@ -67,17 +67,16 @@ There is deliberately no `.env.example` file; the defaults and local fallback de
 ## Deploy to Vercel
 
 1. Push the repo and import it in Vercel (framework preset: Vite, build command: `bun run build`, output directory: `dist`, auto-detected).
-2. In the project's Storage tab, create an Upstash Redis store and a Blob store, and link both to the project so their environment variables are injected.
+2. In the project's Storage tab, create an Upstash Redis store and link it to the project so its environment variables are injected (required). Also create and link a Blob store (recommended; without it photos are stored inline in Redis and polling payloads get heavier).
 3. Redeploy so the linked storage credentials are picked up.
 
 After adding a custom domain: `og:image` and canonical absolute URLs are still TODO. `index.html` uses root-relative paths (such as `/og-image.jpg`), so social previews need absolute URLs once the domain is known.
 
 ## Production notes
 
-- Function duration limits are configured in `vercel.json` (`maxDuration`).
 - Session state lives in Redis with a 24h TTL; sessions expire automatically.
 - Realtime updates rely on 1s polling of session state. The experience is turn-based, so there are no persistent connections to maintain.
-- Photos are stored in Vercel Blob and referenced by URL; the in-memory/dataURL fallback is dev-only and is not used in production.
+- Photos are stored in Vercel Blob and referenced by URL when a Blob store is linked; otherwise they fall back to inline dataURLs in Redis (capped at 2MB decoded per photo).
 
 ## Project structure
 
