@@ -416,44 +416,44 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
       {/* Editorial 4-Step Story Strip (Clean unboxed hairline columns) */}
       <section
         id="how-it-works"
-        className="mt-6 sm:mt-16 pt-5 sm:pt-10 border-t border-[#EDE0E4] flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 scrollbar-none sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-8 sm:overflow-visible sm:pb-0"
+        className="mt-6 sm:mt-16 pt-5 sm:pt-10 border-t border-[#EDE0E4] grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-8"
       >
-        <div className="space-y-2 min-w-[230px] snap-start sm:min-w-0">
+        <div className="space-y-1 sm:space-y-2">
           <p className="text-xs font-medium text-[#9C4A62]">01 · Invite</p>
           <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36]">
             Share a sweet booth link
           </h2>
-          <p className="text-sm text-[#6E5661] leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-[#6E5661] leading-snug sm:leading-relaxed">
             Open a private couple room and send the 6-letter code or invite link to your favorite person.
           </p>
         </div>
 
-        <div className="space-y-2 min-w-[230px] snap-start sm:min-w-0">
+        <div className="space-y-1 sm:space-y-2">
           <p className="text-xs font-medium text-[#6B4CA0]">02 · Pose Together</p>
           <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36]">
             50:50 split-frame turns
           </h2>
-          <p className="text-sm text-[#6E5661] leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-[#6E5661] leading-snug sm:leading-relaxed">
             You fill the left side, your partner fills the right side — each frame stitches you side-by-side.
           </p>
         </div>
 
-        <div id="layouts" className="space-y-2 min-w-[230px] snap-start sm:min-w-0">
+        <div id="layouts" className="space-y-1 sm:space-y-2">
           <p className="text-xs font-medium text-[#8A5535]">03 · Four-Cut Style</p>
           <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36]">
             4 minimalist strip layouts
           </h2>
-          <p className="text-sm text-[#6E5661] leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-[#6E5661] leading-snug sm:leading-relaxed">
             Switch between Classic 4-Frame, 6-Frame Strip, 2x2 Collage, or Couple Timeline.
           </p>
         </div>
 
-        <div className="space-y-2 min-w-[230px] snap-start sm:min-w-0">
+        <div className="space-y-1 sm:space-y-2">
           <p className="text-xs font-medium text-[#9C4A62]">04 · Keepsake</p>
           <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36]">
             Stickers, notes &amp; save
           </h2>
-          <p className="text-sm text-[#6E5661] leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-[#6E5661] leading-snug sm:leading-relaxed">
             Add delicate sticker templates, soft filters, and handwritten captions before saving in HD.
           </p>
         </div>
