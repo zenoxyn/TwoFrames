@@ -125,20 +125,20 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 animate-page-in">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-12 animate-page-in">
       {/* Minimalist Atelier Hero + Session Setup Split */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-12 items-stretch">
         {/* Left Column: Editorial Headline + Single Sleek Booth Card */}
-        <div className="lg:col-span-6 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-6 flex flex-col justify-between gap-4 sm:gap-6">
           <div className="space-y-3">
-            <p className="text-xs font-medium tracking-wide text-[#7A4A5E]">
+            <p className="text-[11px] sm:text-xs font-medium tracking-wide text-[#7A4A5E]">
               Korean Four-Cut Atelier · Two Devices · One Strip
             </p>
-            <h1 className="font-display text-4xl sm:text-[2.85rem] font-semibold tracking-tight text-[#3F2E36] leading-[1.08]">
+            <h1 className="font-display text-[26px] sm:text-[2.85rem] font-semibold tracking-tight text-[#3F2E36] leading-[1.15] sm:leading-[1.08]">
               A little photo date, even{' '}
               <em className="italic font-medium text-[#C85C7D]">miles apart</em> ♡
             </h1>
-            <p className="text-[15px] sm:text-base text-[#6E5661] leading-relaxed max-w-lg">
+            <p className="text-sm sm:text-base text-[#6E5661] leading-relaxed max-w-lg">
               Two cameras, two places, one quiet little photobooth. Pose side-by-side
               in split frames and keep the memory as a custom strip.
             </p>
@@ -147,7 +147,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
           {/* Minimalist Cute Booth Form Card */}
           <div
             id="session-setup"
-            className="bg-white/95 border border-[#EDE0E4] rounded-3xl p-6 sm:p-7 shadow-[0_14px_38px_-26px_rgba(63,46,54,0.18)]"
+            className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-[0_14px_38px_-26px_rgba(63,46,54,0.18)]"
           >
             {/* Segmented Mode Switch */}
             <div
@@ -159,7 +159,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                 type="button"
                 aria-pressed={mode === 'create'}
                 onClick={() => handleModeChange('create')}
-                className={`min-h-11 py-2 px-4 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 min-w-0 py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-full transition-all sm:whitespace-nowrap cursor-pointer ${
                   mode === 'create'
                     ? 'bg-white text-[#3F2E36] shadow-xs'
                     : 'text-[#755668] hover:text-[#3F2E36]'
@@ -171,7 +171,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                 type="button"
                 aria-pressed={mode === 'join'}
                 onClick={() => handleModeChange('join')}
-                className={`min-h-11 py-2 px-4 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 min-w-0 py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-full transition-all sm:whitespace-nowrap cursor-pointer ${
                   mode === 'join'
                     ? 'bg-white text-[#3F2E36] shadow-xs'
                     : 'text-[#755668] hover:text-[#3F2E36]'
@@ -181,7 +181,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4" noValidate>
               <div>
                 <label
                   htmlFor="participant-name"
@@ -208,7 +208,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                       ? 'entry-error'
                       : undefined
                   }
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
+                  className="w-full px-4 py-2 sm:py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
                 />
               </div>
 
@@ -236,7 +236,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                     aria-describedby={
                       activeError && invalidField === 'code' ? 'entry-error' : undefined
                     }
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] font-mono tracking-[0.22em] uppercase placeholder:tracking-normal placeholder:font-sans placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
+                    className="w-full px-4 py-2 sm:py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] font-mono tracking-[0.22em] uppercase placeholder:tracking-normal placeholder:font-sans placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
                   />
                 </div>
               )}
@@ -366,8 +366,8 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
 
         {/* Right Column: Minimalist Framed Scrapbook Print */}
         <div className="lg:col-span-6 flex">
-          <div className="w-full rounded-[28px] border border-[#EDE0E4] bg-white p-4 flex flex-col justify-between shadow-[0_18px_46px_-28px_rgba(63,46,54,0.18)]">
-            <div className="relative flex-1 rounded-[20px] overflow-hidden bg-[#FCF8F4] border border-[#F2E7EB] min-h-[300px]">
+          <div className="w-full rounded-2xl sm:rounded-[28px] border border-[#EDE0E4] bg-white p-4 flex flex-col justify-between shadow-[0_18px_46px_-28px_rgba(63,46,54,0.18)]">
+            <div className="relative flex-1 rounded-[20px] overflow-hidden bg-[#FCF8F4] border border-[#F2E7EB] sm:min-h-[300px]">
               {!heroImageFailed ? (
                 <img
                   src={heroBoothImage}
@@ -380,14 +380,14 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                   decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImageFailed(true)}
-                  className="w-full h-full object-cover"
+                  className="h-44 w-full object-cover sm:h-full"
                 />
               ) : (
-                <div className="w-full h-full min-h-[340px] flex flex-col items-center justify-center p-8 text-center bg-[#FCF8F4]">
+                <div className="w-full h-full aspect-[16/10] sm:aspect-auto sm:min-h-[340px] flex flex-col items-center justify-center p-8 text-center bg-[#FCF8F4]">
                   <div className="w-16 h-16 rounded-2xl bg-[#FFF0F4] border border-[#F494AE] flex items-center justify-center mb-4">
                     <Camera className="w-8 h-8 text-[#3F2E36]" />
                   </div>
-                  <p className="font-display text-2xl font-semibold text-[#3F2E36]">
+                  <p className="font-display text-xl sm:text-2xl font-semibold text-[#3F2E36]">
                     TwoFrames Photo Date
                   </p>
                   <p className="text-sm text-[#705963] mt-1">
@@ -400,7 +400,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
             {/* Quiet handwritten diary signature footer */}
             <div className="pt-4 px-2 pb-1 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-hand text-2xl text-[#3F2E36] leading-none">
+                <p className="font-hand text-xl sm:text-2xl text-[#3F2E36] leading-none">
                   same smile, two cities! ♡
                 </p>
                 <p className="text-xs text-[#755668] mt-1">
@@ -416,11 +416,11 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
       {/* Editorial 4-Step Story Strip (Clean unboxed hairline columns) */}
       <section
         id="how-it-works"
-        className="mt-16 pt-10 border-t border-[#EDE0E4] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"
+        className="mt-8 pt-6 sm:mt-16 sm:pt-10 border-t border-[#EDE0E4] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8"
       >
         <div className="space-y-2">
           <p className="text-xs font-medium text-[#9C4A62]">01 · Invite</p>
-          <h2 className="font-display text-lg font-semibold text-[#3F2E36]">
+          <h2 className="font-display text-base sm:text-lg font-semibold text-[#3F2E36]">
             Share a sweet booth link
           </h2>
           <p className="text-sm text-[#6E5661] leading-relaxed">
@@ -430,7 +430,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
 
         <div className="space-y-2">
           <p className="text-xs font-medium text-[#6B4CA0]">02 · Pose Together</p>
-          <h2 className="font-display text-lg font-semibold text-[#3F2E36]">
+          <h2 className="font-display text-base sm:text-lg font-semibold text-[#3F2E36]">
             50:50 split-frame turns
           </h2>
           <p className="text-sm text-[#6E5661] leading-relaxed">
@@ -440,7 +440,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
 
         <div id="layouts" className="space-y-2">
           <p className="text-xs font-medium text-[#8A5535]">03 · Four-Cut Style</p>
-          <h2 className="font-display text-lg font-semibold text-[#3F2E36]">
+          <h2 className="font-display text-base sm:text-lg font-semibold text-[#3F2E36]">
             4 minimalist strip layouts
           </h2>
           <p className="text-sm text-[#6E5661] leading-relaxed">
@@ -450,7 +450,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
 
         <div className="space-y-2">
           <p className="text-xs font-medium text-[#9C4A62]">04 · Keepsake</p>
-          <h2 className="font-display text-lg font-semibold text-[#3F2E36]">
+          <h2 className="font-display text-base sm:text-lg font-semibold text-[#3F2E36]">
             Stickers, notes &amp; save
           </h2>
           <p className="text-sm text-[#6E5661] leading-relaxed">

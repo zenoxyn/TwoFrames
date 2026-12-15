@@ -115,7 +115,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
 
     return (
       <div
-        className={`rounded-3xl border p-6 transition-all ${
+        className={`rounded-2xl sm:rounded-3xl border p-4 sm:p-6 transition-all ${
           participant
             ? `${cardBorder} shadow-[0_12px_32px_-24px_rgba(63,46,54,0.16)]`
             : 'bg-white/60 border-dashed border-[#E2CFD6]'
@@ -141,7 +141,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
               Partner {role} · {sideLabel}
               {isYou ? ' · You' : ''}
             </p>
-            <h2 className="font-display text-2xl font-semibold text-[#3F2E36] truncate mt-0.5">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#3F2E36] truncate mt-0.5">
               {participant ? participant.name : 'Waiting for your other half ♡'}
             </h2>
             <div aria-live="polite" className="flex items-center gap-2 mt-2 text-xs sm:text-sm">
@@ -182,14 +182,14 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
   const firstLeadSide = firstLeadRole === 'A' ? 'left' : 'right';
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 animate-page-in">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-10 space-y-4 sm:space-y-8 animate-page-in">
       {/* Header + Minimalist Booth Ticket */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#7A4A5E]">
             Waiting Space · Live Couple Sync
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3F2E36]">
+          <h1 className="font-display text-[22px] sm:text-4xl font-semibold tracking-tight text-[#3F2E36]">
             {bothConnected
               ? "Yay! You're both here!"
               : 'Waiting for your other half ♡'}
@@ -207,7 +207,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             <p className="text-[11px] font-medium tracking-wide text-[#755668]">Booth code</p>
             <p
               data-testid="session-code-display"
-              className="font-mono text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums"
+              className="font-mono text-xl sm:text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums"
             >
               {session.code}
             </p>
@@ -217,7 +217,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             <button
               type="button"
               onClick={() => copyText(session.code, 'code')}
-              className="btn-cute px-3.5 py-2 rounded-full bg-[#FCF8F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-cute min-h-10 sm:min-h-0 px-3.5 py-2 rounded-full bg-[#FCF8F4] border border-[#EDE0E4] hover:border-[#F494AE] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {copiedCode ? <Check className="w-3.5 h-3.5 text-[#2C6847]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
@@ -225,7 +225,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             <button
               type="button"
               onClick={() => copyText(inviteUrl, 'link')}
-              className="btn-cute px-4 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="btn-cute min-h-10 sm:min-h-0 px-4 py-2 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] text-xs font-semibold text-[#3F2E36] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {copiedLink ? <Check className="w-3.5 h-3.5 text-[#2C6847]" /> : <Link2 className="w-3.5 h-3.5" />}
               <span>{copiedLink ? 'Link Copied!' : 'Share Link'}</span>
@@ -270,7 +270,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         </div>
 
         {/* Live Reaction Dock */}
-        <div className="mt-5 flex flex-col items-center gap-3">
+        <div className="mt-4 sm:mt-5 flex flex-col items-center gap-3">
           {bothConnected && (
             <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#8A5A6C]">
               <Sparkles className="w-3.5 h-3.5 text-[#E97897]" />
@@ -286,10 +286,10 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
       </section>
 
       {/* Split-Frame Booth Setup & Start CTA */}
-      <section className="bg-white/95 border border-[#EDE0E4] rounded-3xl p-6 sm:p-7 space-y-6 shadow-[0_14px_34px_-24px_rgba(63,46,54,0.14)]">
+      <section className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-4 sm:space-y-6 shadow-[0_14px_34px_-24px_rgba(63,46,54,0.14)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-xl font-semibold text-[#3F2E36]">
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-[#3F2E36]">
               Split-Frame Order &amp; Strip Size
             </h2>
             <p className="text-sm text-[#6E5661] mt-0.5">
@@ -314,7 +314,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     session.turnOrderPreset === 'custom' ? 'a-first' : session.turnOrderPreset
                   )
                 }
-                className={`min-h-11 px-4 py-1.5 inline-flex items-center text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-10 sm:min-h-11 px-4 py-1.5 inline-flex items-center text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
                   session.frameCount === count
                     ? 'bg-white text-[#3F2E36] shadow-xs'
                     : 'text-[#755668] hover:text-[#3F2E36]'
@@ -348,7 +348,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     buildLeadSequence(session.frameCount, preset.id)
                   )
                 }
-                className={`btn-cute min-h-11 px-4 py-2 inline-flex items-center rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                className={`btn-cute min-h-10 sm:min-h-11 px-4 py-2 inline-flex items-center rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[#3F2E36] text-[#FCF8F4] border-[#3F2E36]'
                     : 'bg-[#FCF8F4] text-[#5E4752] border-[#EDE0E4] hover:border-[#F494AE]'
@@ -422,7 +422,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             disabled={!bothConnected}
             aria-describedby="start-hint start-requirement"
             onClick={onStartPhotobooth}
-            className="btn-cute px-7 py-3.5 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] disabled:bg-[#E7D9DE] disabled:text-[#5E4752] text-[#3F2E36] font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(255,143,171,0.8)] disabled:shadow-none"
+            className="btn-cute min-h-11 px-7 py-2.5 sm:py-3.5 rounded-full bg-[#FF8FAB] hover:bg-[#FA7C9C] disabled:bg-[#E7D9DE] disabled:text-[#5E4752] text-[#3F2E36] font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shadow-[0_10px_22px_-12px_rgba(255,143,171,0.8)] disabled:shadow-none"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>Start Photobooth ♡</span>
