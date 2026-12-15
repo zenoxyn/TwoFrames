@@ -169,8 +169,11 @@ let cachedStore: SessionStore | null = null;
 
 export function getStore(): SessionStore {
   if (cachedStore) return cachedStore;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Accept both the current Upstash-for-Redis names and the legacy
+  // Vercel KV names (same Upstash REST API underneath).
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (url && token) {
     cachedStore = createRedisStore(new Redis({ url, token }));
     return cachedStore;
