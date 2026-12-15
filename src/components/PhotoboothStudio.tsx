@@ -1014,7 +1014,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
           <div className="relative w-full sm:max-w-none sm:mx-auto rounded-xl sm:rounded-[28px] bg-white border border-[#EDE0E4] p-0 sm:p-3.5 shadow-[0_22px_50px_-28px_rgba(63,46,54,0.22)]">
             <div
               data-testid="split-frame-stage"
-              className="relative aspect-[5/6] sm:aspect-[3/2] w-full rounded-lg sm:rounded-[20px] overflow-hidden bg-[#3F2E36] grid grid-cols-2"
+              className="relative aspect-[3/2] w-full rounded-lg sm:rounded-[20px] overflow-hidden bg-[#3F2E36] grid grid-cols-2"
             >
               {renderSplitHalf('A')}
               {renderSplitHalf('B')}
@@ -1139,7 +1139,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
             )}
           </div>
 
-          <div className="mt-2 flex justify-start sm:justify-start">
+          <div className="mt-2 flex justify-center sm:justify-start">
             <ReactionBar
               onSendReaction={onSendReaction}
               emoteStyle={me?.emoteStyle ?? emoteStyle}
