@@ -462,7 +462,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
       <footer className="mt-8 sm:mt-14 pt-6 border-t border-[#EDE0E4] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#755668]">
         <div className="flex items-center gap-2">
           <Heart className="w-3.5 h-3.5 text-[#E97897] fill-[#FFC2D1]" />
-          <span>TwoFrames · Made for long-distance photo dates &amp; besties</span>
+          <span>TwoFrames · Made for photo dates in two places &amp; besties</span>
         </div>
         <span>Photos stay private inside your live booth room</span>
       </footer>

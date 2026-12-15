@@ -1,7 +1,7 @@
 {
-  "name": "TwoFrames — LDR Virtual Photobooth",
+  "name": "TwoFrames — Miles-Apart Virtual Photobooth",
   "short_name": "TwoFrames",
-  "description": "A cute virtual couple photobooth for long-distance partners and friends to take split-frame snapshots together and craft collectible photo strips.",
+  "description": "A cute virtual couple photobooth for partners and friends in different places to take split-frame snapshots together and craft collectible photo strips.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

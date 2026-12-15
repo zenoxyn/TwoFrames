@@ -1,6 +1,6 @@
 # TwoFrames
 
-TwoFrames is a cute virtual photobooth for long-distance partners and friends. Two people join a shared session from different places, pose together in real time over webcam, capture split-frame snapshots, and craft a collectible photo strip to download.
+TwoFrames is a cute virtual photobooth for partners and friends in different places. Two people join a shared session from different places, pose together in real time over webcam, capture split-frame snapshots, and craft a collectible photo strip to download.
 
 ## Architecture
 
