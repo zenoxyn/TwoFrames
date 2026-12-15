@@ -1159,7 +1159,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
             </span>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1 scrollbar-none sm:grid sm:grid-cols-4 lg:grid-cols-1 sm:gap-3 sm:overflow-visible sm:pb-0 sm:snap-none">
+          <div className="flex items-start gap-2 overflow-x-auto snap-x snap-mandatory pb-1 scrollbar-none sm:grid sm:grid-cols-4 lg:grid-cols-1 sm:items-stretch sm:gap-3 sm:overflow-visible sm:pb-0 sm:snap-none">
             {session.frames.map((frame, idx) => {
               const isActive = activeFrameIndex === idx;
               const myHalfSaved = yourRole === 'A' ? Boolean(frame.left) : Boolean(frame.right);
@@ -1195,7 +1195,7 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                           pendingAction !== null ||
                           (!frame.completed && session.phase !== 'studio')
                         }
-                        className="min-h-8 sm:min-h-0 px-1.5 sm:px-0 mt-0.5 sm:mt-0 text-[10px] sm:text-[11px] font-semibold text-[#9B5E73] hover:underline disabled:opacity-50 disabled:no-underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        className="hidden sm:min-h-0 px-1.5 sm:px-0 mt-0.5 sm:mt-0 text-[10px] sm:text-[11px] font-semibold text-[#9B5E73] hover:underline disabled:opacity-50 disabled:no-underline sm:inline-flex items-center gap-1 cursor-pointer shrink-0"
                       >
                         <RotateCcw className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                         <span>Retake</span>
@@ -1236,6 +1236,22 @@ export const PhotoboothStudio: React.FC<PhotoboothStudioProps> = ({
                       className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-white/80"
                     />
                   </div>
+
+                  {myHalfSaved && (
+                    <button
+                      type="button"
+                      onClick={() => handleRequestRetake(idx)}
+                      disabled={
+                        Boolean(session.retakeTarget) ||
+                        pendingAction !== null ||
+                        (!frame.completed && session.phase !== 'studio')
+                      }
+                      className="mt-1 inline-flex min-h-8 items-center justify-center gap-1 px-2 text-[10px] font-semibold text-[#9B5E73] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer self-center sm:hidden"
+                    >
+                      <RotateCcw className="w-2.5 h-2.5" />
+                      <span>Retake</span>
+                    </button>
+                  )}
                 </div>
               );
             })}
