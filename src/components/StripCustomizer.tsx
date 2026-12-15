@@ -1152,7 +1152,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
             {activeTab === 'layout' && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36] mb-3">
+                  <h2 className="font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36] mb-3">
                     Photostrip Layout
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-3">
@@ -1255,7 +1255,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
             {activeTab === 'look' && (
               <div className="space-y-3 sm:space-y-6">
                 <div>
-                  <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36] mb-3">
+                  <h2 className="font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36] mb-3">
                     Photo Filter
                   </h2>
                   <div className="flex gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 sm:pb-0 sm:flex-wrap sm:overflow-visible">
@@ -1282,7 +1282,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 </div>
 
                 <div className="pt-4 border-t border-[#EDE0E4]">
-                  <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36] mb-3">
+                  <h2 className="font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36] mb-3">
                     Photobooth Paper Color
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
@@ -1318,7 +1318,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 </div>
 
                 <div className="pt-4 border-t border-[#EDE0E4]">
-                  <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36] mb-3">
+                  <h2 className="font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36] mb-3">
                     Cute Frame Pattern
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
@@ -1359,7 +1359,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <label
                       htmlFor="strip-header-title"
-                      className="block font-display text-sm sm:text-lg font-semibold text-[#3F2E36]"
+                      className="block font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36]"
                     >
                       Custom Couple Header (Synced)
                     </label>
@@ -1392,7 +1392,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       scheduleHeaderCommit();
                     }}
                     placeholder={`${nameA} ♡ ${nameB}`}
-                    className="min-h-11 w-full px-4 py-2 sm:py-2.5 rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-base sm:text-sm font-medium text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
+                    className="min-h-10 sm:min-h-11 w-full px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-base sm:text-sm font-medium leading-snug text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
                   />
                   <div className="mt-2.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0 sm:overflow-visible">
                     {HEADER_PRESETS.map((sample) => (
@@ -1400,7 +1400,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                         key={sample}
                         type="button"
                         onClick={() => applyHeaderValue(sample)}
-                        className="shrink-0 min-h-9 sm:min-h-11 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F6F1FE] hover:bg-[#EAE0FD] text-[10px] sm:text-[11px] font-medium text-[#3F2E36] transition-colors cursor-pointer inline-flex items-center"
+                        className="shrink-0 min-h-8 sm:min-h-11 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#F6F1FE] hover:bg-[#EAE0FD] text-[9px] sm:text-[11px] font-medium text-[#3F2E36] transition-colors cursor-pointer inline-flex items-center"
                       >
                         {sample}
                       </button>
@@ -1408,10 +1408,10 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#EDE0E4]">
+                <div className="pt-3 sm:pt-4 border-t border-[#EDE0E4]">
                   <label
                     htmlFor="strip-caption"
-                    className="block font-display text-sm sm:text-lg font-semibold text-[#3F2E36] mb-2"
+                    className="block font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36] mb-2"
                   >
                     Handwritten Diary Caption
                   </label>
@@ -1434,7 +1434,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                       scheduleCaptionCommit();
                     }}
                     placeholder="Write a sweet memory..."
-                    className="min-h-11 w-full px-4 py-2 sm:py-2.5 rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-base sm:text-sm font-medium text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
+                    className="min-h-10 sm:min-h-11 w-full px-3.5 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#FCF8F4] border border-[#E6D5DC] text-base sm:text-sm font-medium leading-snug text-[#3F2E36] focus:outline-none focus:ring-2 focus:ring-[#F494AE]/40 focus:border-[#F494AE]"
                   />
                   {/* Quick Caption Suggestions */}
                   <div className="mt-2.5 flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0 sm:overflow-visible">
@@ -1443,7 +1443,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                         key={sample}
                         type="button"
                         onClick={() => applyCaptionValue(sample)}
-                        className="shrink-0 min-h-9 sm:min-h-11 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#FDF7F9] hover:bg-[#F9E6ED] border border-[#EDE0E4] text-[10px] sm:text-[11px] font-medium text-[#6B515E] transition-colors cursor-pointer inline-flex items-center"
+                        className="shrink-0 min-h-8 sm:min-h-11 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#FDF7F9] hover:bg-[#F9E6ED] border border-[#EDE0E4] text-[9px] sm:text-[11px] font-medium text-[#6B515E] transition-colors cursor-pointer inline-flex items-center"
                       >
                         {sample}
                       </button>
@@ -1451,14 +1451,14 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#EDE0E4] space-y-5">
+                <div className="pt-3 sm:pt-4 border-t border-[#EDE0E4] space-y-3.5 sm:space-y-5">
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <div>
-                        <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36]">
+                        <h2 className="font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36]">
                           Sticker Templates
                         </h2>
-                        <p className="text-xs text-[#7D636F]">
+                        <p className="text-[11px] sm:text-xs leading-snug text-[#7D636F]">
                           One-tap cute frames placed neatly around your photos
                         </p>
                       </div>
@@ -1501,22 +1501,22 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                           >
                             <span
                               aria-hidden="true"
-                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                              className={`w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${
                                 selected ? 'bg-white/15' : 'bg-white border border-[#EDE0E4]'
                               }`}
                             >
                               {tpl.id === 'none' ? (
                                 <span className="text-xs opacity-60">—</span>
                               ) : (
-                                <StickerGraphic kind={previewKind} sizePx={22} />
+                                <StickerGraphic kind={previewKind} sizePx={18} />
                               )}
                             </span>
                             <span className="min-w-0">
-                              <span className="block text-[11px] sm:text-xs font-semibold truncate">
+                              <span className="block text-[10px] sm:text-xs font-semibold leading-tight truncate">
                                 {tpl.label}
                               </span>
                               <span
-                                className={`block text-[10px] sm:text-[11px] truncate ${
+                                className={`block text-[9px] sm:text-[11px] leading-tight truncate ${
                                   selected ? 'text-[#DFC5D1]' : 'text-[#7D636F]'
                                 }`}
                               >
@@ -1529,9 +1529,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-[#EDE0E4]">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E7480]">
+                  <div className="pt-3 sm:pt-4 border-t border-[#EDE0E4]">
+                    <div className="flex items-center justify-between mb-2 sm:mb-3">
+                      <h3 className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E7480]">
                         Add Extra Sticker
                       </h3>
                       <span className="text-[11px] text-[#8E7480]">
@@ -1550,9 +1550,9 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                               : `Add ${item.label.toLowerCase()} sticker`
                           }
                           onClick={() => handleAddSticker(item.kind)}
-                          className="btn-cute min-h-9 sm:min-h-11 min-w-0 px-2 sm:px-2.5 py-2 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] border border-[#EDE0E4] hover:border-[#F494AE] text-[11px] sm:text-xs font-medium text-[#3F2E36] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                          className="btn-cute min-h-8 sm:min-h-11 min-w-0 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-full bg-[#FCF8F4] hover:bg-[#FDF7F9] border border-[#EDE0E4] hover:border-[#F494AE] text-[10px] sm:text-xs font-medium text-[#3F2E36] inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                         >
-                          <StickerGraphic kind={item.kind} sizePx={16} />
+                          <StickerGraphic kind={item.kind} sizePx={14} />
                           <span className="truncate min-w-0">{item.label}</span>
                         </button>
                       ))}
@@ -1609,7 +1609,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
           {/* Individual Retake Strip Drawer */}
           <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-[24px] p-3 sm:p-5 space-y-3 shadow-[0_16px_38px_-26px_rgba(63,46,54,0.16)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm sm:text-lg font-semibold text-[#3F2E36]">
+              <h2 className="font-display text-[13px] sm:text-lg font-semibold text-[#3F2E36]">
                 Retake Your Side
               </h2>
               <span className="text-[11px] sm:text-xs text-[#7D636F]">
