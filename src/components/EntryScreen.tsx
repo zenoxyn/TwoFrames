@@ -125,16 +125,16 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-12 animate-page-in">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-12 animate-page-in">
       {/* Minimalist Atelier Hero + Session Setup Split */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-12 items-stretch">
         {/* Left Column: Editorial Headline + Single Sleek Booth Card */}
-        <div className="lg:col-span-6 flex flex-col justify-between gap-4 sm:gap-6">
+        <div className="lg:col-span-6 flex flex-col justify-between gap-3 sm:gap-6">
           <div className="space-y-3">
             <p className="text-[11px] sm:text-xs font-medium tracking-wide text-[#7A4A5E]">
               Korean Four-Cut Atelier · Two Devices · One Strip
             </p>
-            <h1 className="font-display text-[26px] sm:text-[2.85rem] font-semibold tracking-tight text-[#3F2E36] leading-[1.15] sm:leading-[1.08]">
+            <h1 className="font-display text-[22px] sm:text-[2.85rem] font-semibold tracking-tight text-[#3F2E36] leading-[1.12] sm:leading-[1.08]">
               A little photo date, even{' '}
               <em className="italic font-medium text-[#C85C7D]">miles apart</em> ♡
             </h1>
@@ -147,7 +147,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
           {/* Minimalist Cute Booth Form Card */}
           <div
             id="session-setup"
-            className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-[0_14px_38px_-26px_rgba(63,46,54,0.18)]"
+            className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-3xl p-3 sm:p-7 shadow-[0_14px_38px_-26px_rgba(63,46,54,0.18)]"
           >
             {/* Segmented Mode Switch */}
             <div
@@ -159,7 +159,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                 type="button"
                 aria-pressed={mode === 'create'}
                 onClick={() => handleModeChange('create')}
-                className={`min-h-11 min-w-0 py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-full transition-all sm:whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 min-w-0 py-1.5 px-2.5 sm:py-2 sm:px-4 text-xs sm:text-sm font-semibold rounded-full transition-all sm:whitespace-nowrap cursor-pointer ${
                   mode === 'create'
                     ? 'bg-white text-[#3F2E36] shadow-xs'
                     : 'text-[#755668] hover:text-[#3F2E36]'
@@ -171,7 +171,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                 type="button"
                 aria-pressed={mode === 'join'}
                 onClick={() => handleModeChange('join')}
-                className={`min-h-11 min-w-0 py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-full transition-all sm:whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 min-w-0 py-1.5 px-2.5 sm:py-2 sm:px-4 text-xs sm:text-sm font-semibold rounded-full transition-all sm:whitespace-nowrap cursor-pointer ${
                   mode === 'join'
                     ? 'bg-white text-[#3F2E36] shadow-xs'
                     : 'text-[#755668] hover:text-[#3F2E36]'
@@ -181,11 +181,11 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-4" noValidate>
               <div>
                 <label
                   htmlFor="participant-name"
-                  className="block text-xs font-semibold text-[#5E4752] mb-1.5"
+                  className="block text-xs font-semibold text-[#5E4752] mb-1 sm:mb-1.5"
                 >
                   Your nickname
                 </label>
@@ -208,7 +208,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                       ? 'entry-error'
                       : undefined
                   }
-                  className="w-full px-4 py-2 sm:py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
+                  className="w-full px-4 py-1.5 min-h-10 sm:min-h-0 sm:py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
                 />
               </div>
 
@@ -216,7 +216,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                 <div>
                   <label
                     htmlFor="session-code"
-                    className="block text-xs font-semibold text-[#5E4752] mb-1.5"
+                    className="block text-xs font-semibold text-[#5E4752] mb-1 sm:mb-1.5"
                   >
                     8-character booth code
                   </label>
@@ -236,13 +236,13 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                     aria-describedby={
                       activeError && invalidField === 'code' ? 'entry-error' : undefined
                     }
-                    className="w-full px-4 py-2 sm:py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] font-mono tracking-[0.22em] uppercase placeholder:tracking-normal placeholder:font-sans placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
+                    className="w-full px-4 py-1.5 min-h-10 sm:min-h-0 sm:py-2.5 rounded-xl bg-[#FCF8F4] border border-[#7A5566] text-sm text-[#3F2E36] font-mono tracking-[0.22em] uppercase placeholder:tracking-normal placeholder:font-sans placeholder:text-[#755668] focus:outline-none focus:ring-2 focus:ring-[#7A2742] focus:border-[#7A2742] transition"
                   />
                 </div>
               )}
 
               <fieldset className="pt-0.5">
-                <legend className="block text-xs font-semibold text-[#5E4752] mb-2">
+                <legend className="block text-xs font-semibold text-[#5E4752] mb-1.5 sm:mb-2">
                   Booth tint
                 </legend>
                 <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -256,7 +256,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                           onClick={() => setAvatar(opt.id)}
                           aria-label={`Select ${opt.label} avatar tint`}
                           aria-pressed={selected}
-                          className={`min-w-11 min-h-11 w-11 h-11 rounded-full transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F2E36] ${
+                          className={`w-10 h-10 min-w-10 min-h-10 sm:w-11 sm:h-11 sm:min-w-11 sm:min-h-11 rounded-full transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F2E36] ${
                             selected
                               ? 'scale-100 sm:scale-110 ring-2 ring-[#3F2E36] ring-offset-1 sm:ring-offset-2 ring-offset-white'
                               : 'hover:scale-100 sm:hover:scale-105'
@@ -282,11 +282,11 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
               </fieldset>
 
               <fieldset>
-                <legend className="block text-xs font-semibold text-[#5E4752] mb-2">
+                <legend className="block text-xs font-semibold text-[#5E4752] mb-1.5 sm:mb-2">
                   Cute avatar charm
                 </legend>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   {AVATAR_ICONS.map((item) => {
                     const selected = avatarIcon === item.id;
                     return (
@@ -297,7 +297,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                         aria-label={`Select ${item.label} avatar charm`}
                         title={item.label}
                         aria-pressed={selected}
-                        className={`w-11 h-11 shrink-0 rounded-2xl border transition-all cursor-pointer inline-flex items-center justify-center ${
+                        className={`w-10 h-10 min-w-10 min-h-10 sm:w-11 sm:h-11 sm:min-w-11 sm:min-h-11 shrink-0 rounded-2xl border transition-all cursor-pointer inline-flex items-center justify-center ${
                           selected
                             ? 'bg-[#FFF0F4] border-[#F494AE] ring-2 ring-[#3F2E36]/85 ring-offset-1 sm:ring-offset-2 ring-offset-white scale-100 sm:scale-105'
                             : 'bg-[#FCF8F4] border-[#EDE0E4] hover:border-[#F494AE] hover:scale-100 sm:hover:scale-105'
@@ -367,7 +367,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
         {/* Right Column: Minimalist Framed Scrapbook Print */}
         <div className="lg:col-span-6 flex">
           <div className="w-full rounded-2xl sm:rounded-[28px] border border-[#EDE0E4] bg-white p-4 flex flex-col justify-between shadow-[0_18px_46px_-28px_rgba(63,46,54,0.18)]">
-            <div className="relative flex-1 rounded-[20px] overflow-hidden bg-[#FCF8F4] border border-[#F2E7EB] sm:min-h-[300px]">
+            <div className="relative flex-1 aspect-[16/7] sm:aspect-auto rounded-[20px] overflow-hidden bg-[#FCF8F4] border border-[#F2E7EB] sm:min-h-[300px]">
               {!heroImageFailed ? (
                 <img
                   src={heroBoothImage}
@@ -380,10 +380,10 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
                   decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImageFailed(true)}
-                  className="h-44 w-full object-cover sm:h-full"
+                  className="h-full w-full object-cover sm:h-full"
                 />
               ) : (
-                <div className="w-full h-full aspect-[16/10] sm:aspect-auto sm:min-h-[340px] flex flex-col items-center justify-center p-8 text-center bg-[#FCF8F4]">
+                <div className="w-full h-full aspect-[16/7] sm:aspect-auto sm:min-h-[340px] flex flex-col items-center justify-center p-8 text-center bg-[#FCF8F4]">
                   <div className="w-16 h-16 rounded-2xl bg-[#FFF0F4] border border-[#F494AE] flex items-center justify-center mb-4">
                     <Camera className="w-8 h-8 text-[#3F2E36]" />
                   </div>
@@ -416,7 +416,7 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({
       {/* Editorial 4-Step Story Strip (Clean unboxed hairline columns) */}
       <section
         id="how-it-works"
-        className="mt-8 pt-6 sm:mt-16 sm:pt-10 border-t border-[#EDE0E4] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8"
+        className="mt-6 sm:mt-16 pt-5 sm:pt-10 border-t border-[#EDE0E4] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8"
       >
         <div className="space-y-2">
           <p className="text-xs font-medium text-[#9C4A62]">01 · Invite</p>

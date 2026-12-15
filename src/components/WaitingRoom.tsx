@@ -115,7 +115,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
 
     return (
       <div
-        className={`rounded-2xl sm:rounded-3xl border p-4 sm:p-6 transition-all ${
+        className={`rounded-2xl sm:rounded-3xl border p-3 sm:p-6 transition-all ${
           participant
             ? `${cardBorder} shadow-[0_12px_32px_-24px_rgba(63,46,54,0.16)]`
             : 'bg-white/60 border-dashed border-[#E2CFD6]'
@@ -123,15 +123,19 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
       >
         <div className="flex items-center gap-4 min-w-0">
           {participant ? (
-            <AvatarBadge
-              avatar={participant.avatar}
-              avatarIcon={participant.avatarIcon}
-              emoteStyle={participant.emoteStyle ?? emoteStyle}
-              name={participant.name}
-              size="lg"
-            />
+            <div className="w-14 h-14 sm:w-20 sm:h-20 relative flex items-center justify-center shrink-0">
+              <div className="scale-[0.7] sm:scale-100 origin-center">
+                <AvatarBadge
+                  avatar={participant.avatar}
+                  avatarIcon={participant.avatarIcon}
+                  emoteStyle={participant.emoteStyle ?? emoteStyle}
+                  name={participant.name}
+                  size="lg"
+                />
+              </div>
+            </div>
           ) : (
-            <div className="w-20 h-20 rounded-full bg-[#FFF2F5] border border-dashed border-[#F494AE] flex items-center justify-center shrink-0 animate-float-gentle">
+            <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-[#FFF2F5] border border-dashed border-[#F494AE] flex items-center justify-center shrink-0 animate-float-gentle">
               <Users className="w-7 h-7 text-[#755668]" />
             </div>
           )}
@@ -182,14 +186,14 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
   const firstLeadSide = firstLeadRole === 'A' ? 'left' : 'right';
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-10 space-y-4 sm:space-y-8 animate-page-in">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-10 space-y-3 sm:space-y-8 animate-page-in">
       {/* Header + Minimalist Booth Ticket */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#7A4A5E]">
             Waiting Space · Live Couple Sync
           </p>
-          <h1 className="font-display text-[22px] sm:text-4xl font-semibold tracking-tight text-[#3F2E36]">
+          <h1 className="font-display text-[20px] sm:text-4xl font-semibold tracking-tight text-[#3F2E36]">
             {bothConnected
               ? "Yay! You're both here!"
               : 'Waiting for your other half ♡'}
@@ -207,7 +211,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
             <p className="text-[11px] font-medium tracking-wide text-[#755668]">Booth code</p>
             <p
               data-testid="session-code-display"
-              className="font-mono text-xl sm:text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums break-all"
+              className="font-mono text-lg sm:text-2xl font-bold tracking-[0.2em] text-[#3F2E36] tabular-nums break-all"
             >
               {session.code}
             </p>
@@ -286,7 +290,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
       </section>
 
       {/* Split-Frame Booth Setup & Start CTA */}
-      <section className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-4 sm:space-y-6 shadow-[0_14px_34px_-24px_rgba(63,46,54,0.14)]">
+      <section className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-3xl p-3 sm:p-7 space-y-3 sm:space-y-6 shadow-[0_14px_34px_-24px_rgba(63,46,54,0.14)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-lg sm:text-xl font-semibold text-[#3F2E36]">
