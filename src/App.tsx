@@ -181,6 +181,13 @@ export default function App() {
   // reader / keyboard users land at the top of the new screen. Lazy phases
   // render a fallback first, so retry briefly until a heading appears.
   useEffect(() => {
+    // Initial mount: don't steal focus to the heading (and don't outline it).
+    // Screen readers start at the top of the page anyway; only move focus
+    // when the phase actually changes after first render.
+    if (prevPhaseKeyRef.current === null) {
+      prevPhaseKeyRef.current = phaseKey;
+      return;
+    }
     if (prevPhaseKeyRef.current === phaseKey) return;
     prevPhaseKeyRef.current = phaseKey;
 

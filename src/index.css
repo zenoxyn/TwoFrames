@@ -34,6 +34,13 @@
     outline-offset: 2px;
     border-radius: inherit;
   }
+
+  /* Programmatically-focused targets (tabindex="-1") receive focus only so
+     keyboard/screen-reader users land at the new screen — a visible outline
+     there just reads as a stray border around the heading. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 
 /* Cute subtle micro-interactions (compositor-only: transform & opacity) */
