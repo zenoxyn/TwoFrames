@@ -902,13 +902,16 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
   const atStickerCap = settings.stickers.length >= MAX_STICKERS;
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-3 sm:px-8 sm:py-8 animate-page-in">
-      <div className="mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <main className="max-w-6xl mx-auto px-4 py-3 sm:px-8 sm:py-8 animate-page-in flex flex-col lg:block h-[calc(100dvh-73px)] sm:h-[calc(100dvh-89px)] md:h-[calc(100dvh-65px)] lg:h-auto overflow-hidden lg:overflow-visible">
+      {/* Mobile (<lg): full-viewport editor shell — the page itself does not
+          scroll. App header heights (73px base / 89px sm / 65px md) are
+          subtracted so preview + bottom panel exactly fill the screen. */}
+      <div className="mb-3 sm:mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9B5E73]">
+          <p className="hidden sm:block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9B5E73]">
             Collectible Photo Strip · Live Co-Design
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3F2E36] mt-1">
+          <h1 className="sr-only sm:not-sr-only font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3F2E36] mt-1">
             Customize your keepsake strip <span className="italic font-normal text-[#E97897]">♡</span>
           </h1>
         </div>
@@ -962,14 +965,12 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
         </div>
       )}
 
-      {/* Mobile: flex column (not grid) so the preview can STICK below the
-          app header while the controls scroll beneath it — like mobile photo
-          editors, editing never requires scrolling back up to see the result.
-          Desktop lg restores the two-column grid. Sticky offsets match the
-          sticky app header heights (base 73px / sm 89px / md 65px). */}
-      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-8 items-stretch lg:items-start">
+      {/* Mobile editor layout: preview flexes to fill the space above a
+          fixed-height bottom controls panel that scrolls internally. Tab bar
+          sticks inside that panel. Desktop lg restores the two-column grid. */}
+      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-8 items-stretch lg:items-start flex-1 min-h-0">
         {/* Left: Live Collectible Strip Preview with Minimalist Booth Print Slot Reveal */}
-        <section className="lg:col-span-6 sticky top-[73px] sm:top-[89px] md:top-[65px] lg:static z-20 bg-white lg:bg-white/80 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-2.5 sm:p-8 flex flex-col items-center justify-center shadow-[0_18px_40px_-28px_rgba(63,46,54,0.16)]">
+        <section className="lg:col-span-6 flex-1 min-h-0 bg-white/80 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-2.5 sm:p-8 flex flex-col items-center justify-center shadow-[0_18px_40px_-28px_rgba(63,46,54,0.16)]">
           {/* Sleek Booth Dispenser Slot Bar */}
           <div className="w-full max-w-[340px] mb-3.5 flex items-center justify-between gap-2 px-3 py-1 sm:px-4 sm:py-2 rounded-full bg-[#3F2E36] text-[#FCF8F4] shadow-sm">
             <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium">
@@ -988,7 +989,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
             </button>
           </div>
 
-          <div className="relative w-full flex justify-center overflow-hidden py-1">
+          <div className="relative w-full flex flex-1 min-h-0 items-center justify-center overflow-hidden py-1">
             <div
               key={printAnimKey}
               ref={previewContainerRef}
@@ -1007,7 +1008,7 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
                 data-testid="photostrip-canvas"
                 role="img"
                 aria-label={canvasAriaLabel}
-                className="max-h-[40vh] sm:max-h-[76vh] w-auto max-w-full rounded-xl sm:rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
+                className="max-h-full sm:max-h-[76vh] w-auto max-w-full rounded-xl sm:rounded-2xl shadow-[0_24px_54px_-18px_rgba(63,46,54,0.24)]"
               />
               {/* Shadows live INSIDE the animated container so their width is
                   exactly the strip's and they inherit its transform: the top
@@ -1103,13 +1104,13 @@ export const StripCustomizer: React.FC<StripCustomizerProps> = ({
         </section>
 
         {/* Right: Customization Controls & Retake Drawer */}
-        <section className="lg:col-span-6 space-y-3 sm:space-y-6">
+        <section className="lg:col-span-6 space-y-3 sm:space-y-6 max-lg:h-[38dvh] max-lg:overflow-y-auto max-lg:overscroll-contain">
           <div className="bg-white/95 border border-[#EDE0E4] rounded-2xl sm:rounded-[28px] p-3 sm:p-6 space-y-3 sm:space-y-6 shadow-[0_16px_38px_-26px_rgba(63,46,54,0.16)]">
-            {/* Section Tabs */}
+            {/* Section Tabs (sticky inside the mobile panel's own scroll) */}
             <div
               role="group"
               aria-label="Strip customization panels"
-              className="grid grid-cols-3 gap-1 p-1 bg-[#F7EFF1] rounded-full"
+              className="grid grid-cols-3 gap-1 p-1 bg-[#F7EFF1] rounded-full max-lg:sticky max-lg:top-0 max-lg:z-10"
             >
               <button
                 type="button"
