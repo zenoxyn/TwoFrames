@@ -147,12 +147,18 @@
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
+/* No fill-mode forwards: a retained transform (even translateY(0)) on an
+   ancestor becomes the containing block for fixed descendants, which would
+   break the mobile sticky bottom bars (capture dock, start bar, download
+   bar) by pinning them to the bottom of the page instead of the viewport.
+   The final keyframe equals the natural state, so dropping the fill is
+   visually identical. */
 .animate-page-in {
-  animation: pageFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pageFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes reactionRise {
